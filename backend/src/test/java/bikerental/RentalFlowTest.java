@@ -1,0 +1,95 @@
+package bikerental;
+
+import bikerental.service.EmailOtpService;
+import java.net.*;
+import java.net.http.*;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
+    "spring.datasource.url=jdbc:h2:mem:rental;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,DATE",
+    "spring.datasource.username=sa","spring.datasource.password=",
+    "spring.datasource.driver-class-name=org.h2.Driver","spring.jpa.hibernate.ddl-auto=create-drop",
+    "app.admin.username=fixture","app.admin.password=fixture-only",
+    "app.jwt.secret=fixture-only-signing-key-0000000000000000000000","CLOUDINARY_URL=invalid-test-value"
+})
+class RentalFlowTest {
+    @LocalServerPort int port;
+    @MockitoBean EmailOtpService mail;
+    final HttpClient http = HttpClient.newHttpClient();
+    final ObjectMapper json = new ObjectMapper();
+
+    HttpRequest.Builder request(String path,String token) {
+        var b=HttpRequest.newBuilder(URI.create("http://localhost:"+port+path));
+        if(token!=null)b.header("Authorization","Bearer "+token);
+        return b;
+    }
+
+    JsonNode api(String method,String path,String token,Object body,int status) throws Exception {
+        var req=request("/api/"+path,token).header("Content-Type","application/json")
+            .method(method,body==null?HttpRequest.BodyPublishers.noBody():
+                HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
+        var res=http.send(req,HttpResponse.BodyHandlers.ofString());
+        assertEquals(status,res.statusCode(),method+" "+path);
+        return status==200?json.readTree(res.body()):null;
+    }
+
+    String admin() throws Exception {
+        return api("POST","auth/login",null,Map.of("username","fixture","password","fixture-only"),200).get("token").asString();
+    }
+
+    String customer(String name,String phone) throws Exception {
+        var otp=new AtomicReference<String>();
+        doAnswer(i->{otp.set(i.getArgument(1));return null;}).when(mail).sendVerificationOtp(any(),anyString(),anyLong());
+        String email=name+"@example.com";
+        var login=Map.of("email",email,"password","Fixture12345");
+        api("POST","user-auth/signup",null,Map.of("email",email,"password","Fixture12345","fullName",name,"phone",phone),200);
+        api("POST","user-auth/login",null,login,403);
+        assertTrue(otp.get().matches("[0-9]{6}"));
+        api("POST","user-auth/verify-email",null,Map.of("email",email,"otp",otp.get()),200);
+        return api("POST","user-auth/login",null,login,200).get("token").asString();
+    }
+
+    @Test void photoSurvivesProviderFailure() throws Exception {
+        byte[] png=Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        var body=HttpRequest.BodyPublishers.concat(
+            HttpRequest.BodyPublishers.ofString("--img\r\nContent-Disposition: form-data; name=\"file\"; filename=\"photo.png\"\r\nContent-Type: image/png\r\n\r\n"),
+            HttpRequest.BodyPublishers.ofByteArray(png),HttpRequest.BodyPublishers.ofString("\r\n--img--\r\n"));
+        var res=http.send(request("/api/bikes/upload",admin()).header("Content-Type","multipart/form-data; boundary=img")
+            .POST(body).build(),HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,res.statusCode());
+        assertTrue(res.body().startsWith("catalog/"));
+        assertArrayEquals(png,http.send(request("/uploads/"+res.body(),null).GET().build(),HttpResponse.BodyHandlers.ofByteArray()).body());
+    }
+
+    @Test void loginBookingAndIsolation() throws Exception {
+        String manager=admin(), first=customer("Amina","9000000001"), second=customer("Rahul","9000000002");
+        var bike=Map.of("name","Test bike","type","Bike","modelYear",2024,"fuelType","PETROL","pricePerDay",600,"pricePerHour",100);
+        api("POST","bikes",first,bike,403);
+        long id=api("POST","bikes",manager,bike,200).get("id").asLong();
+        String day=LocalDate.now().plusDays(4).toString();
+        var slot=Map.of("bikeId",id,"date",day,"rentalType","HOURLY","pickupTime","10:00","durationHours",2);
+        api("PUT","bikes/"+id+"/unavailable",manager,null,200);
+        api("POST","bookings",first,slot,409);
+        api("PUT","bikes/"+id+"/available",manager,null,200);
+        var booking=api("POST","bookings",first,slot,200);
+        String path="bookings/"+booking.get("id").asLong();
+        api("GET",path,second,null,404);
+        api("GET",path,first,null,200);
+        api("POST","bookings",second,slot,409);
+        api("PUT",path+"/approve",manager,null,200);
+        api("POST","bookings",second,Map.of("bikeId",id,"date",day,"rentalType","DAILY","durationDays",1),409);
+        var adjacent=api("POST","bookings",second,Map.of("bikeId",id,"date",day,"rentalType","HOURLY","pickupTime","12:00","durationHours",1),200);
+        api("PUT","bookings/"+adjacent.get("id").asLong()+"/reject",manager,null,200);
+        var overnight=api("POST","bookings",first,Map.of("bikeId",id,"date",day,"rentalType","HOURLY","pickupTime","20:00","durationHours",3),200);
+        assertEquals(1200.0,overnight.get("totalAmount").asDouble(),0.01);
+    }
+}
