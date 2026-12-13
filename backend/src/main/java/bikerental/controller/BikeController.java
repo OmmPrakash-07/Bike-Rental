@@ -91,10 +91,7 @@ public class BikeController {
         String id = UUID.randomUUID().toString();
         if (!cloudinaryUrl.isBlank()) {
             try {
-                String url = cloudinaryUrl.trim().replaceFirst("^CLOUDINARY_URL=", "").trim()
-                    .replaceAll("^[\\x22']|[\\x22']$", "");
-                if (!url.startsWith("cloudinary://")) throw new IllegalArgumentException();
-                var result = new Cloudinary(url).uploader().upload(content,
+                var result = bikerental.config.ProviderSettings.cloud(cloudinaryUrl).uploader().upload(content,
                     ObjectUtils.asMap("resource_type", "image", "folder", "bike-rental",
                         "public_id", id, "overwrite", false));
                 if (result.get("secure_url") instanceof String secure && secure.startsWith("https://")) {

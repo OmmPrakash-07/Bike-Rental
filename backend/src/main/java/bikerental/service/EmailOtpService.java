@@ -39,10 +39,10 @@ public class EmailOtpService {
             ObjectMapper objectMapper) {
 
         this.apiKey =
-                apiKey == null ? "" : apiKey.trim();
+                bikerental.config.ProviderSettings.brevoKey(apiKey);
 
         this.senderEmail =
-                senderEmail == null ? "" : senderEmail.trim();
+                bikerental.config.ProviderSettings.sender(senderEmail);
 
         this.senderName =
                 senderName == null || senderName.isBlank()
