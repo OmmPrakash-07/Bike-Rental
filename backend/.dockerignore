@@ -1,5 +1,3 @@
 *
 !pom.xml
-!src/
-!src/**
-**/.env*
+!Snapshot.java
