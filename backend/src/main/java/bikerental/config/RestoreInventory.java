@@ -93,6 +93,9 @@ public class RestoreInventory implements ApplicationRunner {
       }
       phase="transaction";
       try(var db=ds.getConnection()){
+          try(var st=db.createStatement()){
+            st.execute("CREATE TABLE IF NOT EXISTS railway_legacy_links (booking_id BIGINT PRIMARY KEY, source_user_id BIGINT, source_bike_id BIGINT)");
+          }
         db.setAutoCommit(false);
         try{
           if(count(db,"SELECT COUNT(*) FROM railway_photo_archive")!=0)throw new SQLException();
@@ -117,18 +120,22 @@ public class RestoreInventory implements ApplicationRunner {
             }
           }
           phase="bookings";
-          int missing=0;
+          int missing=0, missingUsers=0;
+
           for(var row:bookings){
             if(!preserveBookings)row.remove("id");
             String u=row.get("user_id"),b=row.get("bike_id");
-            if(u!=null)row.put("user_id",Objects.requireNonNull(users.get(u)));
+            if(u!=null){if(!users.containsKey(u))missingUsers++;row.put("user_id",users.get(u));}
             if(b!=null){if(!rides.containsKey(b))missing++;row.put("bike_id",rides.get(b));}
-            insert(db,"booking",row);
+            long newBooking=insert(db,"booking",row);
+            try(var st=db.prepareStatement("INSERT INTO railway_legacy_links (booking_id,source_user_id,source_bike_id) VALUES (?,?,?)")){
+              st.setLong(1,newBooking);st.setString(2,u);st.setString(3,b);st.executeUpdate();
+            }
           }
           phase="validate";
           if(count(db,"SELECT COUNT(*) FROM railway_photo_archive")!=20)throw new SQLException();
           db.commit();
-          System.out.println("Restore committed users=4 bikes=20 bookings=13 historic missing bikes="+missing);
+          System.out.println("Restore committed users=4 bikes=20 bookings=13 historic missing bikes="+missing+" missing users="+missingUsers);
         }catch(Exception err){db.rollback();throw err;}
       }
     }catch(Exception e){
