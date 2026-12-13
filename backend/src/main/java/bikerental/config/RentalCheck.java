@@ -65,7 +65,8 @@ public record RentalCheck(JdbcTemplate db, TransactionTemplate tx, UserAccountRe
                 System.out.println("RentalCheck booking and cancellation passed");
             });
         } catch(Exception e){System.out.println("RentalCheck fixture stopped "+e.getClass().getSimpleName());}
-        }\n        System.out.println("RentalCheck no fixture rows="+(!users.existsByEmailIgnoreCase(email)&&!users.existsByPhone(phone)&&db.queryForObject("select count(*) from booking where phone=?",Long.class,phone)==0));
+        }
+        System.out.println("RentalCheck no fixture rows="+(!users.existsByEmailIgnoreCase(email)&&!users.existsByPhone(phone)&&db.queryForObject("select count(*) from booking where phone=?",Long.class,phone)==0));
         try{
             var cloud=ProviderSettings.cloud(System.getenv("CLOUDINARY_URL"));
             String id="bike-rental/test-"+UUID.randomUUID();
