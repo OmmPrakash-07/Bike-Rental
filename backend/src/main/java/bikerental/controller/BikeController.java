@@ -1,5 +1,7 @@
 package bikerental.controller;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +35,12 @@ public class BikeController {
 
     @Value("${app.upload.dir:uploads}")
     private String uploadDir;
+
+    @Value("${CLOUDINARY_URL:}")
+    private String cloudinaryUrl;
+
+    @Value("${REQUIRE_CLOUDINARY:false}")
+    private boolean requireCloudinary;
 
     public BikeController(BikeService service) {
         this.service = service;
@@ -73,6 +81,24 @@ public class BikeController {
         }
         if (file.getSize() > 5L * 1024 * 1024) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Image must be 5 MB or smaller");
+        }
+
+        if (!cloudinaryUrl.isBlank()) {
+            try {
+                var result = new Cloudinary(cloudinaryUrl).uploader().upload(file.getBytes(),
+                    ObjectUtils.asMap("resource_type", "image", "folder", "bike-rental",
+                        "allowed_formats", java.util.List.of("jpg", "jpeg", "png", "webp"),
+                        "public_id", UUID.randomUUID().toString(), "overwrite", false));
+                if (result.get("secure_url") instanceof String url && url.startsWith("https://")) {
+                    return url;
+                }
+            } catch (IOException | RuntimeException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Image upload failed");
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Missing image URL");
+        }
+        if (requireCloudinary) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Image storage not configured");
         }
 
         String originalName = file.getOriginalFilename() == null ? "image" : file.getOriginalFilename();

@@ -1987,10 +1987,9 @@ async function saveBike(
             }
 
 
-            imageUrl =
-                `uploads/${
-                    await uploadRes.text()
-                }`;
+            const uploaded = (await uploadRes.text()).trim();
+            if (!uploaded) throw new Error("Empty image upload response");
+            imageUrl = uploaded.startsWith("https://") ? uploaded : "uploads/" + uploaded;
         }
 
 
