@@ -85,11 +85,51 @@ class RentalFlowTest {
         api("GET",path,second,null,404);
         api("GET",path,first,null,200);
         api("POST","bookings",second,slot,409);
+        api("PUT",path+"/paid",manager,null,409);
+        api("PUT",path+"/cancel",second,null,404);
+        api("PUT",path+"/cancel",manager,null,403);
         api("PUT",path+"/approve",manager,null,200);
         api("POST","bookings",second,Map.of("bikeId",id,"date",day,"rentalType","DAILY","durationDays",1),409);
+        api("PUT",path+"/cancel",first,null,409);
+        api("PUT",path+"/paid",first,null,403);
+        assertFalse(api("PUT",path+"/paid",manager,null,200).get("paidAt").isNull());
+        api("PUT",path+"/paid",manager,null,409);
         var adjacent=api("POST","bookings",second,Map.of("bikeId",id,"date",day,"rentalType","HOURLY","pickupTime","12:00","durationHours",1),200);
         api("PUT","bookings/"+adjacent.get("id").asLong()+"/reject",manager,null,200);
         var overnight=api("POST","bookings",first,Map.of("bikeId",id,"date",day,"rentalType","HOURLY","pickupTime","20:00","durationHours",3),200);
         assertEquals(1200.0,overnight.get("totalAmount").asDouble(),0.01);
+    }
+
+    @Test void resetRevokesSessionsAndCodeIsSingleUse() throws Exception {
+        String token=customer("Robin","9000000003");
+        var otp=new AtomicReference<String>();
+        doAnswer(i->{otp.set(i.getArgument(1));return null;}).when(mail).sendResetOtp(any(),anyString(),anyLong());
+        String email="robin@example.com";
+        api("POST","user-auth/forgot-password",null,Map.of("email","unknown@example.com"),200);
+        assertNull(otp.get());
+        api("POST","user-auth/forgot-password",null,Map.of("email",email),200);
+        api("POST","user-auth/forgot-password",null,Map.of("email",email),200);
+        verify(mail,times(1)).sendResetOtp(any(),anyString(),anyLong());
+        String password="NewFixture987";
+        var reset=Map.of("email",email,"otp",otp.get(),"password",password);
+        String wrong=otp.get().equals("000000")?"111111":"000000";
+        api("POST","user-auth/reset-password",null,Map.of("email",email,"otp",wrong,"password",password),400);
+        api("POST","user-auth/reset-password",null,reset,200);
+        api("POST","user-auth/reset-password",null,reset,400);
+        api("GET","bookings/my",token,null,401);
+        api("POST","user-auth/login",null,Map.of("email",email,"password","Fixture12345"),401);
+        api("POST","user-auth/login",null,Map.of("email",email,"password",password),200);
+    }
+
+    @Test void cancelReleasesSlot() throws Exception {
+        String manager=admin(), owner=customer("Casey","9000000004");
+        var bike=Map.of("name","Cancel fixture","type","Bike","modelYear",2024,"fuelType","PETROL","pricePerDay",600,"pricePerHour",100);
+        long id=api("POST","bikes",manager,bike,200).get("id").asLong();
+        var slot=Map.of("bikeId",id,"date",LocalDate.now().plusDays(7).toString(),"rentalType","DAILY","durationDays",1);
+        String path="bookings/"+api("POST","bookings",owner,slot,200).get("id").asLong();
+        assertEquals("CANCELLED",api("PUT",path+"/cancel",owner,null,200).get("status").asString());
+        api("PUT",path+"/cancel",owner,null,409);
+        api("PUT",path+"/approve",manager,null,409);
+        api("POST","bookings",owner,slot,200);
     }
 }

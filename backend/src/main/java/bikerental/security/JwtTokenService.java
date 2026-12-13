@@ -33,16 +33,16 @@ public class JwtTokenService {
                 String.valueOf(user.getId()),
                 "user",
                 user.getEmail(),
-                user.getFullName());
+                user.getFullName(), user.getSessionVersion());
         return new AuthResponse(token, "Bearer", expiryHours * 3600, "USER", profile);
     }
 
     public AuthResponse createAdminToken() {
-        String token = encodeToken("admin", "admin", null, "Administrator");
+        String token = encodeToken("admin", "admin", null, "Administrator", 0L);
         return new AuthResponse(token, "Bearer", expiryHours * 3600, "ADMIN", null);
     }
 
-    private String encodeToken(String subject, String scope, String email, String name) {
+    private String encodeToken(String subject, String scope, String email, String name, long version) {
         Instant now = Instant.now();
         JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer("bike-rental-backend")
@@ -53,7 +53,7 @@ public class JwtTokenService {
                 .claim("name", name);
 
         if (email != null) {
-            claims.claim("email", email);
+            claims.claim("email", email).claim("sv", version);
         }
 
         JwsHeader headers = JwsHeader.with(MacAlgorithm.HS256).build();

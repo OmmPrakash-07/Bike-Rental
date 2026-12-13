@@ -72,4 +72,14 @@ public class BookingController {
         String scopes = jwt.getClaimAsString("scope");
         return scopes != null && List.of(scopes.split(" ")).contains(scope);
     }
+
+    @PutMapping("/{id}/cancel")
+    public Booking cancel(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.cancelBooking(id, userId(jwt));
+    }
+
+    @PutMapping("/{id}/paid")
+    public Booking recordPayment(@PathVariable Long id) {
+        return service.recordPickupPayment(id);
+    }
 }

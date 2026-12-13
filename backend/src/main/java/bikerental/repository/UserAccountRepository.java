@@ -13,5 +13,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByPhone(String phone);
     List<UserAccount> findAllByOrderByCreatedAtDesc();
-}
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<UserAccount> findLockedByEmailIgnoreCase(String email);
+}

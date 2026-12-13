@@ -212,6 +212,7 @@ public class BookingService {
         booking.setPricePerHour(
                 hourlyPrice);
 
+        booking.usePickupPayment();
         booking.setTotalAmount(
                 roundMoney(totalAmount));
 
@@ -610,8 +611,7 @@ public class BookingService {
     public Booking approveBooking(
             Long id) {
 
-        Booking booking =
-                getBooking(id);
+        Booking booking = lockedBooking(id);
 
         if (!"PENDING".equals(
                 booking.getStatus())) {
@@ -664,8 +664,7 @@ public class BookingService {
     public Booking rejectBooking(
             Long id) {
 
-        Booking booking =
-                getBooking(id);
+        Booking booking = lockedBooking(id);
 
         if (!"PENDING".equals(
                 booking.getStatus())) {
@@ -1407,5 +1406,31 @@ public class BookingService {
             Integer durationHours,
             LocalDateTime start,
             LocalDateTime end) {
+    }
+
+    private Booking lockedBooking(Long id) {
+        return bookingRepository.findLockedById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+    }
+
+    @Transactional
+    public Booking cancelBooking(Long id, Long userId) {
+        Booking booking = lockedBooking(id);
+        if (!userId.equals(booking.getUserId()))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found");
+        if (!"PENDING".equals(booking.getStatus()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending requests can be cancelled");
+        booking.setStatus("CANCELLED");
+        return bookingRepository.save(booking);
+    }
+
+    @Transactional
+    public Booking recordPickupPayment(Long id) {
+        Booking booking = lockedBooking(id);
+        if (!"APPROVED".equals(booking.getStatus()) || !Boolean.TRUE.equals(booking.getPayAtPickup())
+                || booking.getPaidAt() != null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Payment cannot be recorded for this booking");
+        booking.markPaid();
+        return bookingRepository.save(booking);
     }
 }

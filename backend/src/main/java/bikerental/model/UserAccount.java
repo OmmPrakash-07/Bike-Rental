@@ -90,4 +90,10 @@ public class UserAccount {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    @Column(name = "session_version")
+    private Long sessionVersion;
+
+    public long getSessionVersion() { return sessionVersion == null ? 0L : sessionVersion; }
+    public void revokeSessions() { sessionVersion = getSessionVersion() + 1; }
 }

@@ -61,6 +61,14 @@ public class EmailOtpService {
             String otp,
             long expiryMinutes) {
 
+        sendCode(user, otp, expiryMinutes, false);
+    }
+
+    public void sendResetOtp(UserAccount user, String otp, long minutes) {
+        sendCode(user, otp, minutes, true);
+    }
+
+    private void sendCode(UserAccount user, String otp, long expiryMinutes, boolean reset) {
         validateConfiguration();
 
         if (user == null
@@ -78,21 +86,26 @@ public class EmailOtpService {
                         ? "Customer"
                         : user.getFullName().trim();
 
-        String subject =
-                "BikeRental email verification code";
-
-        String textContent =
-                "Hi " + fullName + ",\n\n"
-                        + "Your BikeRental verification code is: "
-                        + otp
-                        + "\n\n"
-                        + "This code expires in "
-                        + expiryMinutes
-                        + " minutes.\n\n"
-                        + "Do not share this code with anyone.\n\n"
-                        + "If you did not create this account, "
-                        + "you can safely ignore this email.\n\n"
-                        + "BikeRental";
+        String title = reset ? "Reset your password" : "Verify your email";
+        String subject = reset ? "BikeRental password reset code" : "BikeRental email verification code";
+        String note = reset ? "If you didn't request this reset, ignore this email. Your password hasn't changed."
+                : "If you didn't create this account, ignore this email.";
+        String textContent = title + ": " + otp + "\nExpires in " + expiryMinutes +
+                " minutes. Never share your code.\n" + note;
+        String html = """
+            <div style="background:#eef2f7;padding:24px 12px;font:16px/1.5 Arial,sans-serif;color:#182234">
+              <div style="max-width:480px;margin:auto;background:#fff;border-radius:18px;overflow:hidden">
+                <div style="background:#111827;color:white;font-size:22px;font-weight:bold;padding:20px 24px">Bike<span style="color:#ff893a">Rental</span></div>
+                <div style="padding:24px">
+                  <h1 style="font-size:23px;margin:0">%s</h1>
+                  <p>Enter this code on BikeRental within %d minutes.</p>
+                  <div style="background:#fff3e8;text-align:center;font:bold 30px monospace;letter-spacing:5px;padding:16px;border-radius:12px">%s</div>
+                  <p><b>Never share this code.</b> Our team will never ask for it.</p>
+                  <p style="color:#536277;font-size:14px">%s</p>
+                </div>
+              </div>
+            </div>
+            """.formatted(title, expiryMinutes, otp, note);
 
         Map<String, Object> sender = Map.of(
                 "name", senderName,
@@ -108,7 +121,7 @@ public class EmailOtpService {
                 "sender", sender,
                 "to", List.of(recipient),
                 "subject", subject,
-                "textContent", textContent
+                "htmlContent", html, "textContent", textContent
         );
 
         String requestBody;

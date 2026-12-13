@@ -232,4 +232,12 @@ public class Booking {
     public void setStatus(String status) {
         this.status = status;
     }
+
+    // NULL indicates a historical booking with unknown payment status.
+    private java.time.LocalDateTime paidAt;
+    private Boolean payAtPickup;
+    public java.time.LocalDateTime getPaidAt() { return paidAt; }
+    public Boolean getPayAtPickup() { return payAtPickup; }
+    public void usePickupPayment() { payAtPickup = true; paidAt = null; }
+    public void markPaid() { paidAt = java.time.LocalDateTime.now(); }
 }

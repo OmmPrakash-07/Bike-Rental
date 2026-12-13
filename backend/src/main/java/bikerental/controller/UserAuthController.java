@@ -48,4 +48,18 @@ public class UserAuthController {
         UserAccount user = userService.authenticate(request);
         return tokenService.createUserToken(user);
     }
+
+    public record ResetRequest(String email, String otp, String password) {}
+
+    @PostMapping("/forgot-password")
+    public java.util.Map<String, Boolean> forgot(@RequestBody ResetRequest request) {
+        userService.requestReset(request.email());
+        return java.util.Map.of("ok", true);
+    }
+
+    @PostMapping("/reset-password")
+    public java.util.Map<String, Boolean> reset(@RequestBody ResetRequest request) {
+        userService.resetPassword(request.email(), request.otp(), request.password());
+        return java.util.Map.of("ok", true);
+    }
 }

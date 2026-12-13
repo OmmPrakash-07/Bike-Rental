@@ -484,4 +484,40 @@ public class UserAccountService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password must include at least one letter and one number");
         }
     }
+
+    // Signup codes are cleared at verification. Only verified accounts can use this flow.
+    @Transactional
+    public void requestReset(String email) {
+        UserAccount user = repository.findLockedByEmailIgnoreCase(normalizeEmail(email)).orElse(null);
+        if (user == null || !user.isActive() || !user.isEmailVerified()) return;
+        LocalDateTime now = LocalDateTime.now();
+        if (user.getEmailOtpLastSentAt() != null &&
+                now.isBefore(user.getEmailOtpLastSentAt().plusSeconds(otpResendSeconds))) return;
+        String code = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(1_000_000));
+        user.setEmailOtpHash(passwordEncoder.encode("reset:" + code));
+        user.setEmailOtpExpiresAt(now.plusMinutes(otpExpiryMinutes));
+        user.setEmailOtpAttempts(0);
+        user.setEmailOtpLastSentAt(now);
+        emailOtpService.sendResetOtp(user, code, otpExpiryMinutes);
+    }
+
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public void resetPassword(String email, String otp, String password) {
+        validatePassword(password);
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password exceeds 72 bytes");
+        var invalid = new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired reset code");
+        if (otp == null || !OTP_PATTERN.matcher(otp).matches()) throw invalid;
+        UserAccount user = repository.findLockedByEmailIgnoreCase(normalizeEmail(email)).orElseThrow(() -> invalid);
+        if (!user.isActive() || !user.isEmailVerified() || user.getEmailOtpHash() == null
+                || user.getEmailOtpExpiresAt() == null || !LocalDateTime.now().isBefore(user.getEmailOtpExpiresAt())
+                || user.getEmailOtpAttempts() >= otpMaxAttempts) throw invalid;
+        if (!passwordEncoder.matches("reset:" + otp, user.getEmailOtpHash())) {
+            user.setEmailOtpAttempts(user.getEmailOtpAttempts() + 1);
+            throw invalid;
+        }
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.revokeSessions();
+        clearOtp(user);
+    }
 }

@@ -56,11 +56,22 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey secretKey) {
-        return NimbusJwtDecoder
+    public JwtDecoder jwtDecoder(SecretKey secretKey, bikerental.repository.UserAccountRepository accounts) {
+        var decoder = NimbusJwtDecoder
                 .withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        return token -> {
+            var jwt = decoder.decode(token);
+            if ("user".equals(jwt.getClaimAsString("scope"))) {
+                Number version = jwt.getClaim("sv");
+                var account = accounts.findById(Long.valueOf(jwt.getSubject())).orElse(null);
+                if (account == null || !account.isActive() || !account.isEmailVerified()
+                        || account.getSessionVersion() != (version == null ? 0L : version.longValue()))
+                    throw new org.springframework.security.oauth2.jwt.BadJwtException("Session expired");
+            }
+            return jwt;
+        };
     }
 
     @Bean
@@ -78,6 +89,7 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").hasAuthority("SCOPE_user")
                         // Allow Spring error responses without requiring JWT
                         .dispatcherTypeMatchers(
                                 DispatcherType.ERROR)
@@ -139,6 +151,7 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.PUT,
+                                "/api/bookings/*/paid",
                                 "/api/bookings/*/approve",
                                 "/api/bookings/*/reject")
                         .hasAuthority("SCOPE_admin")
