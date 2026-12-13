@@ -1,621 +1,152 @@
-# 🏍️ BikeRental — Full-Stack Bike & Scooty Rental System
+# BikeRental
 
-A responsive full-stack vehicle rental web application built with **Spring Boot, MySQL, HTML, CSS, and Vanilla JavaScript**.
+BikeRental is a full-stack portfolio project for hourly and daily motorcycle and scooter rentals. Customers can compare prices, check availability and request a booking. Administrators manage the fleet and approve or reject requests.
 
-BikeRental currently supports secure customer authentication, email OTP verification, JWT-protected user access, hourly and daily rentals, bike/scooty inventory, Petrol/Electric vehicle types, booking conflict protection, customer-specific bookings, admin vehicle/booking management, production deployment, and a mobile-first customer UI.
+[Browse vehicles](https://bike-rental-phi.vercel.app/vehicles.html) · [Customer account](https://bike-rental-phi.vercel.app/account.html) · [Admin login](https://bike-rental-phi.vercel.app/login.html) · [Catalog API](https://bike-rental-backend-ew5g.onrender.com/api/bikes) · [Health check](https://bike-rental-backend-ew5g.onrender.com/api/health)
 
-> **Current checkpoint:** 14 August 2026  
-> **Status:** Core MVP + major customer UI upgrades are working. Online payment is intentionally postponed for a later phase.
+## Deployment update · 13 December 2026
 
----
+The frontend runs on **Vercel** and calls a **Dockerized Spring Boot API on Render**. **TiDB Cloud Starter** stores the application data and recovered photos. Railway was the migration source.
 
-## 🌐 Live Application
+- The live catalog displayed all **20 original vehicles and 20 original photos** after the 10 demo listings were removed. All 20 vehicles remained unavailable for booking at verification time.
+- The migration restored four customer accounts and 13 bookings. Five historical bookings had no matching account. They remain unassigned to prevent another customer from accessing them.
+- A fresh clone starts with an empty catalog. The repository contains no production database dump or customer credentials.
 
-- **Browse Vehicles:** https://bike-rental-phi.vercel.app/vehicles.html
-- **Customer Account:** https://bike-rental-phi.vercel.app/account.html
-- **Admin Login:** https://bike-rental-phi.vercel.app/login.html
-- **Backend API:** https://bike-rental-production-6e17.up.railway.app
-- **Health Check:** https://bike-rental-production-6e17.up.railway.app/api/health
-- **GitHub Repository:** https://github.com/OmmPrakash-07/Bike-Rental
+## How it works
 
----
-
-# 📸 Current UI
-
-## Homepage — Long Ride Savings
-
-The homepage includes a dark/orange BikeRental theme, live vehicle navigation, promotional rental sections, and a 7/15/30-day long-ride savings area.
-
-<img width="2534" height="1462" alt="image" src="https://github.com/user-attachments/assets/338bcd78-c36b-47d9-a2f3-bd99f7cc048f" />
-
-
-## Browse Vehicles
-
-The fleet page includes vehicle/fuel filters, search, sorting, availability, responsive vehicle cards, hourly/daily pricing, and booking actions.
-
-<img width="2530" height="1462" alt="image" src="https://github.com/user-attachments/assets/a50cfed4-b083-4bfc-8ee5-e5d0cb206888" />
-
-
-
-## Vehicle Details
-
-Each vehicle can be opened from its image/name to a dedicated details screen with pricing, availability, vehicle/fuel information, booking steps, and a Book This Vehicle action.
-
-<img width="2536" height="1464" alt="image" src="https://github.com/user-attachments/assets/c0078008-3942-43fd-a13f-64b96cab6cc6" />
-
-
-> Screenshots are development checkpoints from the current UI work. Small visual refinements may continue without changing the underlying feature set.
-
----
-
-# ✨ Main Features
-
-## 👤 Customer Authentication
-
-- User registration
-- Email verification using 6-digit OTP
-- OTP resend support
-- Secure login
-- JWT authentication
-- BCrypt password hashing
-- User session restore
-- Profile/account UI
-- Logout
-- Protected customer APIs
-
-### OTP Rules
-
-- 6-digit OTP
-- 5-minute expiry
-- 60-second resend cooldown
-- Maximum 5 incorrect attempts
-- OTP is BCrypt-hashed
-- OTP is never returned by the API
-- Unverified users cannot log in
-
-Email delivery uses the **Brevo Transactional Email API over HTTPS**.
-
-```text
-Sign Up
-   ↓
-6-digit OTP
-   ↓
-Brevo email delivery
-   ↓
-Verify OTP
-   ↓
-Verified account
-   ↓
-Login / JWT access
+```mermaid
+flowchart TD
+    A[Customer or administrator] --> B[Vercel · HTML, CSS and JavaScript]
+    B -->|HTTPS| C[Render · Spring Boot API]
+    C -->|MySQL over TLS| D[TiDB Cloud · Singapore]
+    D --> E[Accounts, vehicles and bookings]
+    D --> F[Recovered vehicle photos]
+    C -->|Email verification| G[Brevo]
+    C -->|New admin uploads| H[Cloudinary]
+    C -->|Optional specification lookup| I[Gemini]
 ```
 
----
+| Component | Implementation |
+| --- | --- |
+| Frontend | HTML5, CSS3, vanilla JavaScript, Fetch API and Canvas |
+| Backend | Java 17, Spring Boot 4.0.5, Spring Web MVC, Spring Data JPA and Hibernate |
+| Authentication | Spring Security, JWT, BCrypt and email OTP verification |
+| Database | MySQL locally and MySQL-compatible TiDB Cloud in production |
+| Build and hosting | Maven Wrapper, multi-stage Docker build, Render and Vercel |
 
-# 🏍️ Vehicle Management
+### Customer and admin workflows
 
-Admin-side vehicle management currently supports:
+- **Browse** by vehicle type or fuel, search by name and sort by price or availability. Each detail page shows hourly and daily rates, a photo and available specifications.
+- **Verify an account** with a six-digit email code. The defaults are five minutes to expiry, a 60-second resend interval and five incorrect attempts.
+- **Request a rental** by choosing a pickup date and duration. The backend checks operational availability and conflicting reservations. Customers can access their own bookings using their signed-in account.
+- **Manage the fleet** by adding vehicles, editing prices and specifications, changing availability and reviewing booking requests. Admins can review AI-assisted specifications before saving them.
 
-- Add vehicle
-- Edit vehicle
-- Delete vehicle
-- Upload main vehicle image
-- Change operational availability
-- Set hourly rental price
-- Set daily rental price
-- Vehicle Type
-  - Bike
-  - Scooty
-  - other stored types such as Bullet can still be classified under Bike in customer filters
-- Fuel Type
-  - Petrol
-  - Electric
+### Rental rules
 
-Uploaded vehicle images are stored using persistent Railway storage.
+The operating window is 8 AM to 10 PM in India. An hourly rental that runs past closing holds the vehicle overnight and carries a minimum charge of 12 hours. For example, a three-hour request starting at 8 PM crosses closing time. The 12-hour minimum applies.
 
----
+The homepage displays long-ride offers for 7, 15 and 30 days. Online payments are not implemented.
 
-# 🔎 Browse Vehicles UI
+## Vehicle photos
 
-The customer fleet page has been upgraded substantially.
+| Source | How the application serves the image |
+| --- | --- |
+| Recovered inventory | [RecoveredPhotoController](backend/src/main/java/bikerental/controller/RecoveredPhotoController.java) serves the original bytes from TiDB at `GET /api/bikes/{id}/photo` when the bike links to that path. |
+| New uploads on Render | The admin submits a multipart `file` to `POST /api/bikes/upload`. The API returns a Cloudinary HTTPS URL for the vehicle record. |
+| Local development | Without Cloudinary, the default profile can save uploads under `UPLOAD_DIR`, which defaults to `uploads`. |
 
-## Filters
+The production catalog can display recovered photos independently of Cloudinary. **New uploads still need a valid Cloudinary configuration.** The last migration attempt rejected the configured URL. Verify a fresh admin upload before relying on it.
 
-### Vehicle Type
+The archive table `railway_photo_archive` came from the one-time migration. Hibernate does not populate it on a new installation. Back it up alongside the vehicle records if you move the production database. Do not commit backups, photos from customer records or secrets.
 
-- All
-- Bikes
-- Scooties
+## Run locally
 
-### Fuel Type
+Install Git, JDK 17, MySQL and Python 3. The repository includes the Maven Wrapper.
 
-- All
-- Petrol
-- Electric
+### 1. Clone the project
 
-Combinations work together, for example:
-
-```text
-Bike + Petrol
-Bike + Electric
-Scooty + Petrol
-Scooty + Electric
+```sh
+git clone https://github.com/OmmPrakash-07/Bike-Rental.git
+cd Bike-Rental
 ```
 
-## Search
+In your local MySQL client, create the application database and use an account with permission to create and update its tables.
 
-Customers can search using:
-
-- Vehicle name
-- Vehicle type
-- Bike / Scooty
-- Petrol / Electric
-
-Example:
-
-```text
-"BMW"
-"Activa"
-"electric"
-"scooty petrol"
+```sql
+CREATE DATABASE IF NOT EXISTS bike_rental;
 ```
 
-## Sorting
+### 2. Start the API
 
-Available sorting modes:
+Set the variables below in the backend terminal or your IDE. Use local development credentials. Spring Boot reads the process environment. The default profile uses local MySQL, while the Dockerfile activates the Render profile.
 
-- Recommended
-- Available first
-- Daily price: Low → High
-- Daily price: High → Low
-- Hourly price: Low → High
-- Hourly price: High → Low
-- Name: A → Z
+| Variable | Value or purpose |
+| --- | --- |
+| `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE` | Local defaults are `localhost`, `3306` and `bike_rental`. Use the TiDB hostname and port `4000` on Render. |
+| `MYSQLUSER`, `MYSQLPASSWORD` | Database credentials for the selected environment |
+| `JWT_SECRET`, `JWT_EXPIRY_HOURS` | Use at least 32 random bytes for the signing secret. Tokens default to 24 hours. |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Credentials for the admin login |
+| `CORS_ALLOWED_ORIGINS` | Use `http://localhost:5500` locally and the exact frontend origin in production. |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME` | API key, verified sender and display name for signup emails |
+| `EMAIL_OTP_EXPIRY_MINUTES`, `EMAIL_OTP_RESEND_SECONDS`, `EMAIL_OTP_MAX_ATTEMPTS` | Defaults are `5`, `60` and `5` |
+| `CLOUDINARY_URL` | For new hosted uploads, set the value in the form `cloudinary://API_KEY:API_SECRET@CLOUD_NAME`. Keep it server-side. |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional admin specification lookup |
+| `PORT` | Defaults to `8080` locally. Render supplies the production port. |
 
-Search + filter + sort can be used together.
+**Windows PowerShell**
 
----
-
-# 📱 Mobile Filter & Sort
-
-Mobile users get a dedicated sticky control bar at the bottom of the Browse Vehicles page.
-
-### Filter Bottom Sheet
-
-- Bike / Scooty
-- Petrol / Electric
-- Active filter count
-- Clear filters
-- Live result count
-- Show matching vehicles
-
-### Sort Bottom Sheet
-
-- Recommended
-- Available first
-- Daily low → high
-- Daily high → low
-- Hourly low → high
-- Hourly high → low
-- Name A → Z
-
-The desktop/tablet layout remains separate and optimized for larger screens.
-
----
-
-# 🧾 Vehicle Cards
-
-Current vehicle cards include:
-
-- Main vehicle photo
-- Availability badge
-- Vehicle Type badge
-- Fuel Type badge
-- Vehicle name
-- Hourly price
-- Daily price
-- `per hour` / `per day` unit
-- Petrol/Electric visual accent
-- Book Now button
-- Disabled visual state for unavailable vehicles
-- Responsive hover/image effects on desktop
-
-The separate `Details` button was removed because:
-
-- Clicking the vehicle image opens details
-- Clicking the vehicle name opens details
-
-This keeps the card cleaner and leaves **Book Now** as the main CTA.
-
----
-
-# 🔍 Vehicle Details Page
-
-A dedicated vehicle details flow is implemented.
-
-```text
-Browse Vehicles
-      ↓
-Click vehicle image/name
-      ↓
-vehicle.html?id=<vehicleId>
-      ↓
-Vehicle Details
-      ↓
-Book This Vehicle
-      ↓
-Existing booking flow
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
 ```
 
-The page includes:
+**macOS or Linux**
 
-- Large vehicle image
-- Responsive vehicle presentation
-- Vehicle Type
-- Fuel Type
-- Live operational availability
-- Hourly price
-- Daily price
-- Booking flow explanation
-- Book This Vehicle
-- Compare Other Vehicles
-- Responsive desktop/tablet/mobile layout
-
-## Automatic Orange-Circle Presentation
-
-The details page can reuse the same **single main image uploaded by the admin**.
-
-Flow:
-
-```text
-Admin uploads one main vehicle photo
-              ↓
-       Existing imageUrl
-              ↓
-Vehicle Details tries client-side
-background cleanup for light studio images
-              ↓
-Vehicle displayed over BikeRental
-orange-circle visual
+```sh
+cd backend
+sh mvnw spring-boot:run
 ```
 
-Transparent PNG/WebP works best.
+Check [local health](http://localhost:8080/api/health) and [local inventory](http://localhost:8080/api/bikes). An empty database returns `[]` from the inventory endpoint.
 
-For light white/gray studio images, the browser attempts edge-connected background cleanup. If browser/image-host restrictions prevent it, the page safely falls back to the original image presentation instead of breaking.
+### 3. Start the frontend
 
-No extra database image field is required.
+[frontend/config.js](frontend/config.js) points to production by default. For local testing, change the value in your working copy before opening the site.
 
----
-
-# ⏱️ Hourly & Daily Rentals
-
-The booking system supports both rental modes.
-
-## Hourly
-
-Customer selects:
-
-- Pickup date
-- Pickup time
-- Number of hours
-
-## Daily
-
-Customer selects:
-
-- Pickup date
-- Number of days
-- Supported range: 1–30 days
-
-Pricing is backend-authoritative.
-
-Frontend values are treated as UI input only; final booking calculations are handled by backend logic.
-
----
-
-# 🌙 Overnight Hourly Rental Logic
-
-Shop/pickup operating window:
-
-```text
-08:00 AM → 10:00 PM
+```js
+window.BIKE_RENTAL_CONFIG = {
+  API_BASE_URL: "http://localhost:8080"
+};
 ```
 
-If an hourly rental crosses the closing time, the vehicle remains held until the next morning.
+From the repository root in a second terminal, run the following command. On Windows, use `py` if `python` is unavailable.
 
-Overnight billing uses a minimum billed duration of **12 hours**.
-
-Examples:
-
-```text
-7 PM + 4 hours
-Actual possession crosses closing time
-Billed using overnight rule
-
-8 PM + 3 hours
-Minimum billed duration = 12 hours
-
-10 PM + 1 hour
-Minimum billed duration = 12 hours
+```sh
+python -m http.server 5500 --directory frontend
 ```
 
-> The overnight implementation exists in the booking logic, but a final full backend integration-test closure pass for all overnight/adjacent-slot cases is still pending.
+Open [the local catalog](http://localhost:5500/vehicles.html). Keep the local API URL out of production commits.
 
----
+## Production deployment
 
-# 📅 Booking Management
+1. **TiDB Cloud** — Create a MySQL-compatible instance and a `bike_rental` database. The [Render profile](backend/src/main/resources/application-render.properties) uses `sslMode=VERIFY_IDENTITY` and a maximum pool size of four.
+2. **Render** — Use [render.yaml](render.yaml) for a new service or configure a Docker web service with `backend` as the root and [Dockerfile](backend/Dockerfile) as the build file. Set the environment variables above. The container requires Cloudinary for new uploads.
+3. **Vercel** — Serve the [frontend](frontend/) directory. Set the API base URL without a trailing `/api`. Match the deployed frontend origin in the backend CORS settings.
+4. **Verify** — Check the health endpoint, load the catalog and open a vehicle. Use the returned `imageUrl` directly for HTTPS images or resolve relative paths against the API origin.
 
-Customers can:
+At migration time Vercel tracked `main` and Render tracked `render-migration`. Check both deployment branches before releasing backend changes.
 
-- Create bookings
-- Choose hourly or daily rental
-- View backend-calculated amount
-- View their own bookings
-- Open booking information
-- Use authenticated account ownership
+## API reference
 
-Admin can:
+The API runs at [https://bike-rental-backend-ew5g.onrender.com](https://bike-rental-backend-ew5g.onrender.com)
 
-- View bookings
-- View booking details
-- Approve booking
-- Reject booking
-- Manage operational vehicle availability
-
----
-
-# 🛡️ Booking Security
-
-Customer identity is derived from the JWT.
-
-The frontend cannot choose another customer's identity.
-
-Security behavior includes:
-
-- JWT-protected user APIs
-- Booking ownership checks
-- Cross-user booking access protection
-- Non-owner booking access intentionally returns `404`
-- BCrypt passwords
-- Hashed OTP values
-- Admin/customer authorization separation
-- Secrets kept in environment variables
-
-## IDOR Test
-
-A production User A / User B ownership test has been completed successfully.
-
-Example:
-
-```text
-User A owns Booking #X
-
-User B requests:
-GET /api/bookings/X
-
-Result:
-404 Not Found
-```
-
----
-
-# 🚫 Booking Conflict Protection
-
-Backend booking logic protects against overlapping reservations for the same vehicle.
-
-The system uses time intervals in `[start, end)` form.
-
-Important behavior includes:
-
-- PENDING bookings can reserve a vehicle/time slot
-- APPROVED bookings can reserve a vehicle/time slot
-- Overlapping booking → conflict
-- Operational `bike.available` remains separate from booking-time availability
-
-Further integration coverage is still planned for:
-
-- Overnight conflict interval
-- Adjacent slot success
-- Hourly vs daily overlap
-- Full overnight submission
-- Cross-user regression after hourly/daily changes
-
----
-
-# 💸 Long-Ride Savings UI
-
-The homepage includes a promotional 7/15/30-day scooter section.
-
-Current package calculation UI:
-
-```text
-7 days  → 10% discount
-15 days → 20% discount
-30 days → 30% discount
-```
-
-Package price is derived from the current daily rate loaded for the selected scooter.
-
-Representative scooters currently used by the promotional section include:
-
-- Honda Activa
-- Suzuki Access 125
-- Yamaha RayZR 125
-- Bajaj Chetak
-
-The visual section has also been optimized for desktop/tablet/mobile layouts.
-
----
-
-# 🏠 Homepage UI Upgrades
-
-Current homepage work includes:
-
-- Dark navy + orange BikeRental identity
-- Responsive hamburger navigation
-- Desktop/tablet/mobile support
-- Hero vehicle showcase
-- Two-bike desktop hero treatment
-- Interactive hero vehicle selection
-- Dedicated Browse Vehicles page
-- Hourly & Daily Rentals service section
-- Monthly Plans placeholder
-- Long Ride Savings section
-- Responsive service visuals
-- Mobile-first navigation
-
----
-
-# 🧑‍💼 Admin UI
-
-Current admin capabilities include:
-
-- Add vehicles
-- Edit vehicles
-- Delete vehicles
-- Vehicle image upload
-- Vehicle availability toggle
-- Hourly pricing
-- Daily pricing
-- Vehicle Type
-- Fuel Type
-- Booking list
-- Booking details
-- Approve booking
-- Reject booking
-
-Further admin analytics/UI polish can be added later.
-
----
-
-# 🧱 Tech Stack
-
-## Backend
-
-| Technology | Purpose |
-|---|---|
-| Java 17 | Backend language |
-| Spring Boot | REST backend |
-| Spring Web | HTTP API |
-| Spring Data JPA | Database access |
-| Spring Security | Authentication/authorization |
-| OAuth2 Resource Server / JWT | JWT validation |
-| BCrypt | Password / OTP hashing |
-| MySQL | Application database |
-| Maven | Build/dependency management |
-| Java HTTP Client | HTTPS provider requests |
-| Brevo Transactional Email API | OTP email delivery |
-
-## Frontend
-
-| Technology | Purpose |
-|---|---|
-| HTML5 | Page structure |
-| CSS3 | Responsive UI |
-| Vanilla JavaScript | Client logic |
-| Fetch API | Backend requests |
-| Local Storage | API override / client session support |
-| Canvas API | Client-side vehicle-image cleanup attempt |
-
-## Deployment
-
-| Service | Usage |
-|---|---|
-| Vercel | Frontend hosting |
-| Railway | Spring Boot backend |
-| Railway MySQL | Production database |
-| Railway Volume | Persistent uploaded vehicle images |
-| Brevo | Transactional OTP email |
-| GitHub | Source control |
-
----
-
-# 🏗️ Architecture
-
-```text
-                       CUSTOMER / ADMIN
-                              │
-                              ▼
-                    ┌───────────────────┐
-                    │      Vercel       │
-                    │ HTML / CSS / JS   │
-                    └─────────┬─────────┘
-                              │
-                         HTTPS / REST
-                              │
-                              ▼
-                    ┌───────────────────┐
-                    │      Railway      │
-                    │ Spring Boot API   │
-                    └──────┬─────┬──────┘
-                           │     │
-                           │     ├──────────────► Brevo HTTPS API
-                           │     │                Email OTP
-                           │
-                           ├────────────────────► Railway MySQL
-                           │
-                           └────────────────────► Railway Volume
-                                                  Vehicle Images
-```
-
----
-
-# 📁 Project Structure
-
-```text
-Bike-Rental/
-│
-├── backend/
-│   ├── src/main/java/bikerental/
-│   │   ├── config/
-│   │   ├── controller/
-│   │   ├── dto/
-│   │   ├── model/
-│   │   ├── repository/
-│   │   ├── security/
-│   │   └── service/
-│   ├── src/main/resources/
-│   │   └── application.properties
-│   ├── pom.xml
-│   └── mvnw.cmd
-│
-├── frontend/
-│   ├── index.html
-│   ├── vehicles.html
-│   ├── vehicle.html
-│   ├── vehicle-details.js
-│   ├── services.html
-│   ├── account.html
-│   ├── account.js
-│   ├── login.html
-│   ├── admin.html
-│   ├── script.js
-│   ├── user.js
-│   ├── home.js
-│   ├── config.js
-│   ├── user.css
-│   └── images/
-│
-├── docs/
-│   └── screenshots/
-│       ├── homepage-long-ride.png
-│       ├── browse-vehicles.png
-│       └── vehicle-details.png
-│
-├── .gitignore
-└── README.md
-```
-
----
-
-# 🔌 Main API Endpoints
-
-## Health
+### Health
 
 ```http
 GET /api/health
 ```
 
-## Customer Authentication
+### Customer Authentication
 
 ```http
 POST /api/user-auth/signup
@@ -624,23 +155,25 @@ POST /api/user-auth/resend-email-otp
 POST /api/user-auth/login
 ```
 
-## User Profile
+### User Profile
 
 ```http
 GET /api/users/me
 ```
 
-Requires:
+Send the customer token in the request header.
 
 ```http
 Authorization: Bearer <USER_JWT>
 ```
 
-## Vehicles
+### Vehicles
 
 ```http
 GET    /api/bikes
 GET    /api/bikes/{id}
+GET    /api/bikes/{id}/photo
+POST   /api/bikes/upload
 POST   /api/bikes
 PUT    /api/bikes/{id}
 DELETE /api/bikes/{id}
@@ -648,7 +181,7 @@ DELETE /api/bikes/{id}
 
 Vehicle browsing is public. Vehicle management is admin-protected.
 
-## Bookings
+### Bookings
 
 ```http
 POST /api/bookings
@@ -661,330 +194,29 @@ PUT  /api/bookings/{id}/reject
 
 Customer booking routes use authenticated ownership.
 
----
 
-# ⚙️ Environment Variables
+## UI screenshots
 
-Do not commit real secret values.
+These screenshots show earlier development builds. The current catalog and availability may differ.
 
-## Database
+### Homepage
 
-```env
-MYSQLHOST=
-MYSQLPORT=
-MYSQLUSER=
-MYSQLPASSWORD=
-MYSQLDATABASE=
-```
+<img width="2534" height="1462" alt="BikeRental homepage with long-ride offers" src="https://github.com/user-attachments/assets/338bcd78-c36b-47d9-a2f3-bd99f7cc048f" />
 
-## JWT
+### Vehicle filters and listings
 
-```env
-JWT_SECRET=
-```
+<img width="2530" height="1462" alt="Catalog with fuel and vehicle filters" src="https://github.com/user-attachments/assets/a50cfed4-b083-4bfc-8ee5-e5d0cb206888" />
 
-Use a strong secret with sufficient entropy.
+### Vehicle details
 
-## Brevo
+<img width="2536" height="1464" alt="Vehicle details and rental prices" src="https://github.com/user-attachments/assets/c0078008-3942-43fd-a13f-64b96cab6cc6" />
 
-```env
-BREVO_API_KEY=
-BREVO_SENDER_EMAIL=
-BREVO_SENDER_NAME=BikeRental
-```
+## Testing and remaining work
 
-## OTP
+Run `sh mvnw test` or `.\mvnw.cmd test` from `backend` with a separate test database. The Docker image build skips tests.
 
-```env
-EMAIL_OTP_EXPIRY_MINUTES=5
-EMAIL_OTP_RESEND_SECONDS=60
-EMAIL_OTP_MAX_ATTEMPTS=5
-```
-
-## Upload Storage
-
-```env
-UPLOAD_DIR=/data/uploads
-```
-
-## Admin
-
-```env
-ADMIN_USERNAME=
-ADMIN_PASSWORD=
-```
-
-Never expose credentials in source code or screenshots.
-
----
-
-# 🚀 Run Locally
-
-## 1. Clone
-
-```powershell
-git clone https://github.com/OmmPrakash-07/Bike-Rental.git
-cd Bike-Rental
-```
-
-## 2. Start Backend
-
-```powershell
-cd backend
-.\mvnw.cmd spring-boot:run
-```
-
-Backend:
-
-```text
-http://localhost:8080
-```
-
-## 3. Start Frontend
-
-Open another terminal:
-
-```powershell
-cd frontend
-python -m http.server 5500
-```
-
-Frontend:
-
-```text
-http://localhost:5500
-```
-
-## 4. Point Frontend to Local Backend
-
-Open the browser console:
-
-```javascript
-localStorage.setItem("bikeRentalApiBaseUrl", "http://localhost:8080");
-location.reload();
-```
-
-Verify:
-
-```javascript
-window.BIKE_RENTAL_CONFIG.API_BASE_URL
-```
-
-Expected:
-
-```text
-http://localhost:8080
-```
-
-To return to the production API:
-
-```javascript
-localStorage.removeItem("bikeRentalApiBaseUrl");
-location.reload();
-```
-
----
-
-# 🧪 Verified / Tested So Far
-
-## Core / Production
-
-- [x] Backend health
-- [x] Vehicle listing
-- [x] Vehicle creation
-- [x] Vehicle image upload
-- [x] Vehicle update
-- [x] Operational availability
-- [x] Vehicle deletion
-- [x] Customer signup
-- [x] Production OTP delivery
-- [x] OTP verification
-- [x] Verified login
-- [x] Unverified login blocked
-- [x] JWT-protected user APIs
-- [x] Customer booking creation
-- [x] Duplicate/overlap conflict protection in core booking flow
-- [x] Customer-specific booking list
-- [x] User A / User B booking isolation
-- [x] Admin booking approval
-- [x] Admin booking rejection
-- [x] Railway backend deployment
-- [x] Railway MySQL
-- [x] Persistent uploaded images
-- [x] Vercel frontend deployment
-
-## Implemented / Needs Final Integration Closure
-
-- [x] Hourly rental UI and backend logic
-- [x] Daily rental UI and backend logic
-- [x] Overnight billing rule implementation
-- [x] Admin hourly price configuration
-- [x] Fuel Type support
-- [ ] Full overnight booking submission regression test
-- [ ] Overnight conflict interval test
-- [ ] Adjacent hourly slot test
-- [ ] Hourly vs daily overlap test
-- [ ] Full user-isolation regression after latest rental changes
-
----
-
-# ✅ UI Upgrade Progress
-
-- [x] Responsive homepage refresh
-- [x] Universal hamburger navigation
-- [x] Dedicated Browse Vehicles page
-- [x] Bike/Scooty filter
-- [x] Petrol/Electric filter
-- [x] Long Ride Savings section
-- [x] Vehicle Details page
-- [x] Vehicle search
-- [x] Vehicle sorting
-- [x] Mobile sticky Filter + Sort bottom sheets
-- [x] Vehicle card final polish
-- [x] Cleaner pricing hierarchy
-- [x] Single Book Now CTA
-- [x] Automatic orange-circle vehicle presentation attempt
-- [ ] Booking wizard / step-by-step modal redesign
-- [ ] My Bookings visual redesign
-- [ ] Footer final polish
-- [ ] Loading/empty-state final consistency pass
-- [ ] Accessibility keyboard/focus audit
-
----
-
-# 💳 Payments
-
-Online payment is **intentionally postponed** at this checkpoint.
-
-No Razorpay payment should be considered complete yet.
-
-A future phase may introduce a booking confirmation payment such as:
-
-```text
-Customer booking
-      ↓
-Confirmation payment
-      ↓
-Backend payment verification
-      ↓
-Confirmed booking
-      ↓
-Confirmation amount adjusted
-against final rental amount
-```
-
-Payment work should not weaken the existing booking ownership or JWT security model.
-
----
-
-# 🐞 Current Limitations / Pending Work
-
-- Payment is not implemented.
-- Overnight rental integration closure is still pending.
-- Mobile-number ownership is not verified.
-- Automated backend tests can be expanded.
-- Vehicle auto-cutout quality depends on the uploaded source image.
-- Transparent PNG/WebP gives the cleanest orange-circle presentation.
-- Some very large/irregular vehicle images may still need image-source cleanup by the admin.
-- Admin analytics can be expanded.
-- Customer cancellation rules are not yet finalized.
-
----
-
-# 🗺️ Recommended Next UI Work
-
-Payment remains paused.
-
-Recommended UI sequence:
-
-```text
-1. Booking wizard / step-by-step booking UI
-2. My Bookings redesign
-3. Loading + empty states
-4. Navbar/drawer final polish
-5. Footer
-6. Subtle micro-interactions
-7. Accessibility/focus testing
-8. Final mobile/tablet/desktop QA
-```
-
----
-
-# 🔒 Security Notes
-
-Never commit:
-
-- MySQL passwords
-- JWT secrets
-- Brevo API keys
-- Admin credentials
-- Payment gateway secrets
-- Access tokens
-- OTP values
-
-Frontend hiding is not security.
-
-Authentication, authorization, pricing authority, and booking ownership must remain enforced by the backend.
-
-If any secret is accidentally exposed, rotate it.
-
----
-
-# 📝 Safe Git Workflow
-
-Avoid staging local backup/database files accidentally.
-
-Recommended:
-
-```powershell
-git status
-git add README.md
-git add docs/screenshots/homepage-long-ride.png
-git add docs/screenshots/browse-vehicles.png
-git add docs/screenshots/vehicle-details.png
-git status
-git commit -m "Update README with current features and UI screenshots"
-git push origin main
-```
-
-Do not use `git add .` when unrelated local files or backup files are present.
-
----
-
-# 📄 Project Purpose
-
-BikeRental is currently maintained as an **educational / portfolio full-stack project** demonstrating:
-
-- Java/Spring Boot backend development
-- MySQL persistence
-- Authentication and authorization
-- REST API integration
-- Responsive frontend development
-- Booking/business-rule implementation
-- Production deployment
-- Security-aware ownership controls
-- Iterative mobile-first UI/UX improvement
-
----
-
-# ⭐ Current Summary
-
-BikeRental has progressed beyond the original basic booking MVP.
-
-It is now a deployed full-stack rental platform prototype with:
-
-- secure email-verified customer accounts,
-- JWT and BCrypt security,
-- customer-specific booking ownership,
-- admin vehicle/booking management,
-- persistent vehicle images,
-- hourly and daily rental pricing,
-- overnight rental logic,
-- Petrol/Electric and Bike/Scooty classification,
-- search/filter/sort,
-- responsive mobile controls,
-- dedicated vehicle details,
-- long-ride promotional pricing UI,
-- and a significantly upgraded mobile-first customer interface.
-
-The next development phase should continue UI/booking-flow refinement while **payment remains postponed**.
+- [x] Confirm the production frontend uses Render and the API connects to TiDB.
+- [x] Verify all 20 recovered photos load and no demo listings remain.
+- [ ] Recheck admin login, new image uploads, email OTP and customer login after migration.
+- [ ] Test overlapping and adjacent bookings, overnight billing and customer isolation using test accounts.
+- [ ] Finalize customer cancellation rules and payment handling.
