@@ -85,8 +85,8 @@ public class BikeController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot read photo");
         }
         String type = RecoveredPhotoController.imageType(content);
-        if (type == null || !List.of("image/jpeg", "image/png", "image/webp").contains(type)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use JPG, PNG or WebP");
+        if (type == null || !List.of("image/jpeg", "image/png", "image/webp", "image/gif").contains(type)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use JPG, PNG, GIF or WebP");
         }
         String id = UUID.randomUUID().toString();
         if (!cloudinaryUrl.isBlank()) {
