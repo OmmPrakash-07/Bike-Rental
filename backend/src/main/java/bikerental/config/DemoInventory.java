@@ -1,50 +1,43 @@
 package bikerental.config;
 
-import bikerental.model.Bike;
-import bikerental.repository.BikeRepository;
-import org.springframework.boot.ApplicationArguments;
+import bikerental.controller.RecoveredPhotoController;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@ConditionalOnProperty(name = "demo.inventory", havingValue = "true")
+@Profile("render")
 public class DemoInventory implements ApplicationRunner {
-    private final BikeRepository bikes;
-
-    public DemoInventory(BikeRepository bikes) {
-        this.bikes = bikes;
-    }
+    private final JdbcTemplate db;
+    public DemoInventory(JdbcTemplate db) { this.db = db; }
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (bikes.count() != 0) return;
-        add(1, "Royal Enfield Classic 350", "Bike", "PETROL", 1200, 150);
-        add(2, "KTM Duke 200", "Bike", "PETROL", 1100, 140);
-        add(3, "Bajaj Pulsar 150", "Bike", "PETROL", 700, 90);
-        add(4, "Yamaha MT-15", "Bike", "PETROL", 1000, 125);
-        add(5, "TVS Apache RTR 160", "Bike", "PETROL", 850, 110);
-        add(6, "Honda Activa 6G", "Scooty", "PETROL", 450, 60);
-        add(7, "TVS Jupiter", "Scooty", "PETROL", 450, 60);
-        add(8, "Suzuki Access 125", "Scooty", "PETROL", 500, 65);
-        add(9, "Ather 450X", "Scooty", "ELECTRIC", 650, 85);
-        add(10, "TVS iQube", "Scooty", "ELECTRIC", 600, 80);
-        bikes.flush();
-        System.out.println("Inserted 10 unavailable demo vehicles");
-    }
-
-    private void add(int number, String model, String type, String fuel, int daily, double hourly) {
-        Bike bike = new Bike();
-        bike.setName("Demo - " + model);
-        bike.setType(type);
-        bike.setFuelType(fuel);
-        bike.setModelYear(2024);
-        bike.setPricePerDay(daily);
-        bike.setPricePerHour(hourly);
-        bike.setAvailable(false);
-        bike.setImageUrl("https://bike-rental-phi.vercel.app/demo/ride-" + number + ".svg");
-        bikes.save(bike);
+        var ids = db.query("SELECT bike_id,photo FROM railway_photo_archive ORDER BY bike_id",
+            (rs,n) -> {
+                if (RecoveredPhotoController.imageType(rs.getBytes(2)) == null)
+                    throw new IllegalStateException("Unsupported photo for bike " + rs.getLong(1));
+                return rs.getLong(1);
+            });
+        if (ids.size()!=20) throw new IllegalStateException("Expected 20 photos");
+        if (db.queryForObject("SELECT COUNT(*) FROM bike WHERE image_url LIKE 'https://bike-rental-phi.vercel.app/demo/ride-%.svg'", Integer.class)==0) return;
+        String[] names = {"Demo - Royal Enfield Classic 350", "Demo - KTM Duke 200", "Demo - Bajaj Pulsar 150", "Demo - Yamaha MT-15", "Demo - TVS Apache RTR 160", "Demo - Honda Activa 6G", "Demo - TVS Jupiter", "Demo - Suzuki Access 125", "Demo - Ather 450X", "Demo - TVS iQube"};
+        for(int i=0;i<names.length;i++){
+            int deleted=db.update("""
+                DELETE FROM bike WHERE id=? AND name=? AND image_url=? AND available=0
+                AND NOT EXISTS (SELECT 1 FROM booking WHERE bike_id=?)
+                AND NOT EXISTS (SELECT 1 FROM railway_photo_archive WHERE bike_id=?)
+                """,i+1,names[i],"https://bike-rental-phi.vercel.app/demo/ride-"+(i+1)+".svg",i+1,i+1);
+            if(deleted!=1) throw new IllegalStateException("Demo changed or referenced: "+(i+1));
+        }
+        for(long id:ids){
+            if(db.update("UPDATE bike SET image_url=? WHERE id=? AND image_url IS NULL","/api/bikes/"+id+"/photo",id)!=1)
+                throw new IllegalStateException("Image already changed: "+id);
+        }
+        System.out.println("Updated 20 photo links and removed 10 demo records");
     }
 }
