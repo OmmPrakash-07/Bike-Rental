@@ -56,7 +56,11 @@ public class EmailOtpService {
                 .build();
     }
 
-    public void sendVerificationOtp(
+    public void sendVerificationOtp(UserAccount user, String otp, long expiryMinutes) {
+        sendTracked(user,otp,expiryMinutes);
+    }
+
+    public String sendTracked(
             UserAccount user,
             String otp,
             long expiryMinutes) {
@@ -161,6 +165,7 @@ public class EmailOtpService {
             System.out.println(
                     "Verification email sent successfully "
                             + "using Brevo API");
+            return objectMapper.readTree(response.body()).path("messageId").asString();
 
         } catch (InterruptedException ex) {
 
