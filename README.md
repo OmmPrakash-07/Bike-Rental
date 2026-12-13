@@ -230,7 +230,9 @@ Run `sh mvnw test` or `.\mvnw.cmd test` from `backend` with a separate test data
 - [x] Confirm the production frontend uses Render and the API connects to TiDB.
 - [x] Verify all 20 recovered photos load and no demo listings remain.
 - [x] Exercise admin login, upload fallback, OTP verification and customer login in the isolated suite.
-- [ ] Confirm real inbox delivery and Cloudinary storage with an authorized test account.
+- [x] Confirm an OTP reached the test inbox and a temporary Cloudinary image uploaded and was deleted.
+- [x] Verify signup, password reset, sign-in, booking and pending cancellation in a rolled-back transaction on TiDB. The service test supplied codes in memory and verified that no test customer or booking remained.
+- [x] Confirm a successful TiDB snapshot dated 13 December 2026 at 18:00 UTC. This snapshot predates the new payment and session fields.
 - [x] Test overlapping and adjacent bookings, overnight billing and customer isolation using test accounts.
 - [x] Test pending cancellation, slot reuse, payment recording, password reset and session revocation.
 - [ ] Restore a current TiDB backup to an isolated target and verify it before relying on it.
