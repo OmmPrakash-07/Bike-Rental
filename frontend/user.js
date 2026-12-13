@@ -2224,7 +2224,7 @@ function showBookingSuccess(booking) {
         </div>
 
         <p>
-          This booking belongs to your signed-in account.
+          Pay at pickup after approval. You can cancel while your request is pending.
           Other users cannot open it by guessing the Booking ID.
         </p>`;
 
@@ -2242,6 +2242,28 @@ async function copyBookingId(id) {
 
 function closeSuccessModal() {
   hideModal("successModal");
+}
+
+function paymentNote(booking) {
+  if (["REJECTED", "CANCELLED"].includes(booking.status)) return "No payment due";
+  if (booking.paidAt) return "Payment received at pickup";
+  return booking.payAtPickup ? "Pay at pickup" : "Payment status not recorded";
+}
+
+async function cancelRequest(id, button) {
+  if (!confirm(`Cancel request #${id}? This will release the reserved time.`)) return;
+  button.disabled = true;
+  try {
+    const res = await authFetch(`${BOOKING_API}/${id}/cancel`, { method: "PUT" });
+    if (!res.ok) throw new Error(await errorMessage(res));
+    showToast("Request cancelled. No payment is due.", "success");
+  } catch (error) {
+    showToast(error.message, "error");
+  } finally {
+    button.disabled = false;
+    document.getElementById("bookingLookupResult").hidden = true;
+    await loadMyBookings();
+  }
 }
 
 function statusClass(status) {
@@ -2334,6 +2356,8 @@ async function loadMyBookings() {
               </span>
             </div>
 
+            <p class="payment-note">${paymentNote(booking)}</p>
+            ${booking.status === "PENDING" ? `<button type="button" class="cancel-request" onclick="cancelRequest(${Number(booking.id)}, this)">Cancel request</button>` : ""}
             <button
               class="booking-detail-btn"
               type="button"
@@ -2484,6 +2508,7 @@ async function checkBookingStatus(event) {
           </strong>
         </div>
 
+        <div><span>Payment</span><strong>${paymentNote(booking)}</strong></div>
         <div>
           <span>Status</span>
           <strong

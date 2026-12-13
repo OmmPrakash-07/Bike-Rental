@@ -9,7 +9,7 @@ BikeRental is a full-stack portfolio project for hourly and daily motorcycle and
 The frontend runs on **Vercel** and calls a **Dockerized Spring Boot API on Render**. **TiDB Cloud Starter** stores the application data and recovered photos. Railway was the migration source.
 
 - The live catalog displayed all **20 original vehicles and 20 original photos** after the 10 demo listings were removed. The availability flags were restored from the saved Railway inventory. Current availability also depends on reservations.
-- The migration restored four customer accounts and 13 bookings. Five historical bookings had no matching account. They remain unassigned to prevent another customer from accessing them.
+- The migration restored four customer accounts and 13 bookings. Nine historical bookings remain unlinked. Four had no source user ID and five referred to accounts absent from the import. Only link these after verifying original ownership.
 - A fresh clone starts with an empty catalog. The repository contains no production database dump or customer credentials.
 
 ## How it works
@@ -45,7 +45,15 @@ flowchart TD
 
 The operating window is 8 AM to 10 PM in India. An hourly rental that runs past closing holds the vehicle overnight and carries a minimum charge of 12 hours. For example, a three-hour request starting at 8 PM crosses closing time. The 12-hour minimum applies.
 
-The homepage displays long-ride offers for 7, 15 and 30 days. Online payments are not implemented.
+The homepage displays long-ride offers for 7, 15 and 30 days. Customers pay at pickup. There is no online charge, deposit or automatic refund.
+
+### Account recovery and rental management
+
+- Choose **Forgot password?** on the login screen. A verified account can receive a six-digit reset code by email. The default expiry is five minutes. Request another after one minute. A successful reset invalidates prior customer sessions.
+- **My Bookings** lets customers cancel their own pending requests. Cancellation releases the slot. Approval, rejection and cancellation lock the same booking to avoid conflicting outcomes.
+- After collecting the full amount in person, an admin can select **Mark paid** once on an approved pickup booking. This records the payment only. Older bookings with unknown payment history remain separate.
+- The dashboard groups requests by pickup date. It shows recorded payments, approved amounts due, booking status counts and the most frequently approved vehicle.
+- Replace the labeled demo contact details on the vehicles page with verified business information before directing customers to the shop.
 
 ## Vehicle photos
 
@@ -153,6 +161,8 @@ POST /api/user-auth/signup
 POST /api/user-auth/verify-email
 POST /api/user-auth/resend-email-otp
 POST /api/user-auth/login
+POST /api/user-auth/forgot-password
+POST /api/user-auth/reset-password
 ```
 
 ### User Profile
@@ -190,6 +200,8 @@ GET  /api/bookings/{id}
 GET  /api/bookings
 PUT  /api/bookings/{id}/approve
 PUT  /api/bookings/{id}/reject
+PUT  /api/bookings/{id}/cancel  (owner, pending only)
+PUT  /api/bookings/{id}/paid    (admin, approved pickup only)
 ```
 
 Customer booking routes use authenticated ownership.
@@ -220,4 +232,9 @@ Run `sh mvnw test` or `.\mvnw.cmd test` from `backend` with a separate test data
 - [x] Exercise admin login, upload fallback, OTP verification and customer login in the isolated suite.
 - [ ] Confirm real inbox delivery and Cloudinary storage with an authorized test account.
 - [x] Test overlapping and adjacent bookings, overnight billing and customer isolation using test accounts.
-- [ ] Finalize customer cancellation rules and payment handling.
+- [x] Test pending cancellation, slot reuse, payment recording, password reset and session revocation.
+- [ ] Restore a current TiDB backup to an isolated target and verify it before relying on it.
+
+### Recovery checklist
+
+In TiDB Cloud, check the latest successful backup for the production instance. Restore to a separate target, keeping production untouched. Disable outbound mail and automated seed jobs on the test deployment. Compare table counts and sample vehicle photos, booking ownership, statuses and payment timestamps with the source snapshot. Include both photo tables and the legacy ID mappings. Back up Cloudinary assets separately. Record the restore time and results, and keep any exported customer data out of Git.

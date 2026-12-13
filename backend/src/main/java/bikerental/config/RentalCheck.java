@@ -26,12 +26,13 @@ public record RentalCheck(JdbcTemplate db, TransactionTemplate tx, UserAccountRe
         t.start();
     }
     private void run(){
-        String email=System.getenv("OTP_PROBE_RECIPIENT");
-        if(email==null||email.isBlank())return;
+        String email=System.getenv("RENTAL_TEST_MAIL");
+        if(email==null||email.isBlank()){System.out.println("RentalCheck recipient missing");return;}
         String task="checkout-smoke-20261214";
-        if(db.queryForObject("SELECT COUNT(*) FROM rental_migration_history WHERE task=?",Long.class,task)>0)return;
+        boolean done=db.queryForObject("SELECT COUNT(*) FROM rental_migration_history WHERE task=?",Long.class,task)>0;
+        System.out.println("RentalCheck previously attempted="+done);
+        String phone="0000000007"; if(!done){
         db.update("INSERT INTO rental_migration_history(task) VALUES (?)",task);
-        String phone="0000000007";
         try {
             if(users.existsByEmailIgnoreCase(email)||users.existsByPhone(phone))throw new IllegalStateException();
             tx.executeWithoutResult(status->{
@@ -64,7 +65,7 @@ public record RentalCheck(JdbcTemplate db, TransactionTemplate tx, UserAccountRe
                 System.out.println("RentalCheck booking and cancellation passed");
             });
         } catch(Exception e){System.out.println("RentalCheck fixture stopped "+e.getClass().getSimpleName());}
-        System.out.println("RentalCheck no fixture rows="+(!users.existsByEmailIgnoreCase(email)&&!users.existsByPhone(phone)&&db.queryForObject("select count(*) from booking where phone=?",Long.class,phone)==0));
+        }\n        System.out.println("RentalCheck no fixture rows="+(!users.existsByEmailIgnoreCase(email)&&!users.existsByPhone(phone)&&db.queryForObject("select count(*) from booking where phone=?",Long.class,phone)==0));
         try{
             var cloud=ProviderSettings.cloud(System.getenv("CLOUDINARY_URL"));
             String id="bike-rental/test-"+UUID.randomUUID();

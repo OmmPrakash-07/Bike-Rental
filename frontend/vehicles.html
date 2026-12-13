@@ -7,6 +7,19 @@
     <meta name="theme-color" content="#0a0f1e">
     <title>Browse Vehicles | BikeRental</title>
     <link rel="stylesheet" href="user.css">
+    <style>
+        .status-cancelled {color:#c4cede;background:#263244}
+        .my-booking-card .cancel-request {border:1px solid #74494c;border-radius:12px;padding:10px 14px;min-height:44px;background:transparent;color:#ffb4ad;font:inherit;cursor:pointer}
+        .my-booking-card .cancel-request:hover {background:#492733}
+        .payment-note {color:#fbc183; font-size:.9rem;line-height:1.5}
+        @media(max-width:620px){
+            #bookingModal .modal-card {max-width:100%;box-sizing:border-box;max-height:92dvh;overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+            #bookingModal .pickup-panel {padding:12px}
+            #bookingModal .pickup-controls button {padding-inline:4px}
+            .my-booking-card .cancel-request {width:100%;margin-top:8px}
+            .my-booking-card {min-width:0;overflow-wrap:anywhere}
+        }
+    </style>
 </head>
 
 <body>
@@ -40,7 +53,7 @@
                 </div>
             </div>
 
-            <a class="nav-phone" href="#help">☎ Need help?</a>
+            <a class="nav-phone" href="#help">Booking help</a>
         </div>
 
         <button id="mobileMenuButton" class="mobile-menu-button" type="button"
@@ -355,15 +368,15 @@
             </div>
 
             <div id="help" class="help-card reveal delay-2">
-                <h2 class="main-title compact">Need Help? Call Us 📞</h2>
-                <p class="help-text">Contact details below are placeholders—replace them with the rental shop's real
-                    information.</p>
-                <div class="contact-info">
-                    <div class="info-item"><span class="icon">📞</span><span>+91 98765 43210</span></div>
-                    <div class="info-item"><span class="icon">📍</span><span>Bhubaneswar, Odisha</span></div>
-                    <div class="info-item gray-text"><span class="icon">🕒</span><span>Open 8 AM — 10 PM Daily</span>
-                    </div>
+                <h2 class="main-title compact">Need help with a request?</h2>
+                <p class="help-text">Sign in and open My Bookings to check your status or cancel a pending request. Keep your booking ID handy at pickup.</p>
+                <div class="contact-info" aria-label="Sample shop details">
+                    <div class="info-item">Demo shop · Ride Lane, Bhubaneswar, Odisha</div>
+                    <div class="info-item">Sample hours · Daily, 8 AM – 8 PM</div>
+                    <div class="info-item">Sample phone · +91 XXXXX XXXXX</div>
                 </div>
+                <p class="help-text">These are sample details. Confirm the pickup location with the shop before travelling.</p>
+                <a class="btn-primary" href="#my-bookings">View my bookings</a>
             </div>
         </section>
     </main>
@@ -494,8 +507,7 @@
                 </div>
 
                 <div id="bookingEstimate" class="estimate-box" aria-live="polite"></div>
-                <p class="form-note">Your account identity is verified before this booking request is created. ₹50
-                    confirmation payment will be added in the next phase.</p>
+                <p class="form-note">Pay at pickup after approval. No advance payment. You can cancel a pending request in My Bookings.</p>
                 <button id="submitBookingButton" class="btn-primary" type="submit">Send Booking Request</button>
             </form>
         </div>

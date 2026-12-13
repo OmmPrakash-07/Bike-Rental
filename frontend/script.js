@@ -1426,7 +1426,48 @@ function currentSpecificationPayload() {
 // STATS
 // ---------------------------------------------------------
 
+function renderInsights() {
+    const period = document.getElementById("insightPeriod").value;
+    const now = new Date();
+    const iso = day => new Date(day.getTime() - day.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    const today = iso(now);
+    now.setDate(now.getDate()+30);
+    const end = iso(now);
+    const rows = bookingsCache.filter(b => period === "all" || (period === "month"
+        ? String(b.date).slice(0,7) === today.slice(0,7) : b.date >= today && b.date < end));
+    const approved = rows.filter(b => b.status === "APPROVED");
+    const paid = approved.filter(b => b.paidAt);
+    const due = approved.filter(b => b.payAtPickup && !b.paidAt);
+    const sum = list => list.reduce((n,b)=>n+Number(b.totalAmount || 0),0).toLocaleString("en-IN",{style:"currency",currency:"INR"});
+    const counts = new Map();
+    approved.forEach(b=>counts.set(b.bikeName,(counts.get(b.bikeName)||0)+1));
+    const top = [...counts].sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById("insightsBody").innerHTML = `
+        <div class="insight-grid">
+            <div><span>Recorded payments</span><strong>${sum(paid)}</strong><small>${paid.length} paid at pickup</small></div>
+            <div><span>Due at pickup</span><strong>${sum(due)}</strong><small>${due.length} approved and unpaid</small></div>
+            <div><span>Most booked vehicle</span><strong>${top ? escapeHtml(top[0]) : "—"}</strong><small>${top?.[1] || 0} approved bookings</small></div>
+        </div>
+        ${["PENDING","APPROVED","REJECTED","CANCELLED"].map(status => {
+            const n=rows.filter(b=>b.status===status).length;
+            const label=status[0]+status.slice(1).toLowerCase();
+            return `<div class="insight-row"><span>${label}</span><progress aria-label="${label}" value="${n}" max="${rows.length||1}"></progress><b>${n}</b></div>`;
+        }).join("")}
+        <small>${rows.length} requests · ${rows.filter(b=>!b.userId).length} unlinked · Historical bookings without payment records are excluded from amounts.</small>`;
+}
+
+async function recordPickup(id, amount) {
+    if (!confirm(`Confirm you have already collected ₹${amount} for booking #${id}. This records a payment and cannot be undone here.`)) return;
+    try {
+        const res = await adminFetch(`${BOOKING_API}/${id}/paid`, {method:"PUT"});
+        if (!res.ok) throw new Error(await errorMessage(res));
+        showToast("Pickup payment recorded.");
+        await loadBookings();
+    } catch(error) { showToast(error.message,"error"); }
+}
+
 function updateStats() {
+    renderInsights();
 
     const available =
         bikesCache.filter(
@@ -2936,8 +2977,11 @@ function renderBookings() {
     filtered.forEach(
         booking => {
 
-            let actions =
-                "—";
+            let actions = booking.userId == null ? "Unlinked account" : "—";
+            if (booking.status === "APPROVED" && booking.payAtPickup) {
+                actions = booking.paidAt ? "Paid at pickup" :
+                    `<button type="button" class="table-btn success" onclick="recordPickup(${Number(booking.id)}, ${Number(booking.totalAmount)})">Mark paid</button>`;
+            }
 
 
             if (

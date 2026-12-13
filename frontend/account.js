@@ -46,6 +46,7 @@ function hideOtpPanel() {
 }
 
 function setMode(mode) {
+    document.getElementById("recovery").hidden = true;
     hideOtpPanel();
     const signup = mode === "signup";
     document.getElementById("userLoginForm").hidden = signup;
@@ -325,3 +326,67 @@ document.getElementById("accountLogoutButton").addEventListener("click", () => {
 const mode = new URLSearchParams(window.location.search).get("mode");
 setMode(mode === "signup" ? "signup" : "login");
 showExistingSession();
+
+(() => {
+    const el = id => document.getElementById(id);
+    const form = el("recovery"), email = el("recoveryEmail"), fields = el("resetFields");
+    const submit = el("resetSubmit"), again = el("resetAgain");
+    let timer;
+    function resetForm() {
+        clearTimeout(timer);
+        form.reset();
+        email.readOnly = false;
+        fields.hidden = fields.disabled = again.hidden = true;
+        submit.textContent = "Send reset code";
+    }
+    el("forgot").onclick = () => {
+        resetForm();
+        authError();
+        el("authTabs").hidden = el("userLoginForm").hidden = true;
+        form.hidden = false;
+        email.value = el("loginEmail").value.trim();
+        email.focus();
+    };
+    el("resetBack").onclick = () => { resetForm(); setMode("login"); };
+    async function send(reset) {
+        authError();
+        const body = {email: email.value.trim()};
+        if (reset) {
+            body.otp = el("resetCode").value;
+            body.password = el("resetPass").value;
+            if (body.password !== el("repeatPass").value) return authError("Passwords do not match.");
+        }
+        submit.disabled = again.disabled = el("resetBack").disabled = true;
+        email.readOnly = true;
+        try {
+            const res = await fetch(AUTH_API + (reset ? "/reset-password" : "/forgot-password"), {
+                method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+            });
+            if (!res.ok) throw new Error(await errorMessage(res));
+            if (reset) {
+                clearSession();
+                resetForm();
+                setMode("login");
+                el("loginEmail").value = body.email;
+                el("loginPassword").value = "";
+                authError("Password changed. Sign in with your new password.", "success");
+                el("loginPassword").focus();
+            } else {
+                fields.hidden = fields.disabled = false;
+                submit.textContent = "Change password";
+                authError("If your account is verified, check your email for a reset code. You can request another in a minute.", "success");
+                el("resetCode").value = "";
+                el("resetCode").focus();
+                again.hidden = true;
+                timer = setTimeout(() => { again.hidden = false; }, 60000);
+            }
+        } catch (err) {
+            email.readOnly = !fields.disabled;
+            authError(err.message);
+        } finally {
+            submit.disabled = again.disabled = el("resetBack").disabled = false;
+        }
+    }
+    form.onsubmit = event => { event.preventDefault(); send(!fields.disabled); };
+    again.onclick = () => send(false);
+})();

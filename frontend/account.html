@@ -47,6 +47,7 @@
                     </div>
                     <small id="loginPasswordError" class="field-error"></small>
                 </div>
+                <button id="forgot" type="button" class="text-button" style="min-height:44px">Forgot password?</button>
                 <button id="userLoginButton" class="submit-button" type="submit">Login</button>
             </form>
 
@@ -81,6 +82,32 @@
                     <small id="signupConfirmPasswordError" class="field-error"></small>
                 </div>
                 <button id="userSignupButton" class="submit-button" type="submit">Create Account</button>
+            </form>
+
+            <form id="recovery" hidden>
+                <h2>Reset password</h2>
+                <div class="form-group">
+                    <label for="recoveryEmail">Account email</label>
+                    <input type="email" required maxlength="160" autocomplete="email" id="recoveryEmail">
+                </div>
+                <fieldset id="resetFields" hidden disabled style="border:0;padding:0;min-width:0">
+                    <div class="form-group">
+                        <label for="resetCode">6-digit email code</label>
+                        <input id="resetCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="resetPass">New password</label>
+                        <input type="password" id="resetPass" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="passHint">
+                        <small id="passHint">Use 8–72 characters with a letter and a number.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="repeatPass">Confirm new password</label>
+                        <input type="password" id="repeatPass" autocomplete="new-password" maxlength="72" required>
+                    </div>
+                </fieldset>
+                <button class="submit-button" id="resetSubmit" type="submit">Send reset code</button>
+                <button class="text-button" style="min-height:44px" id="resetAgain" type="button" hidden>Resend code</button>
+                <button class="secondary-button otp-back" id="resetBack" type="button">Back to login</button>
             </form>
 
             <div id="emailOtpPanel" class="otp-panel" hidden>
