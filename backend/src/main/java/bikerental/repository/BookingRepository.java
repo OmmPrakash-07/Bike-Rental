@@ -36,6 +36,6 @@ public interface BookingRepository
 
     long countByUserId(Long userId);
 
-    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM booking WHERE id = ?1 FOR UPDATE", nativeQuery = true)
     Optional<Booking> findLockedById(Long id);
 }

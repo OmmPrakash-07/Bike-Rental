@@ -28,7 +28,7 @@ public record RentalCheck(JdbcTemplate db, TransactionTemplate tx, UserAccountRe
     private void run(){
         String email=System.getenv("RENTAL_TEST_MAIL");
         if(email==null||email.isBlank()){System.out.println("RentalCheck recipient missing");return;}
-        String task="checkout-smoke-20261214";
+        String task="checkout-lock-test-20261214";
         boolean done=db.queryForObject("SELECT COUNT(*) FROM rental_migration_history WHERE task=?",Long.class,task)>0;
         System.out.println("RentalCheck previously attempted="+done);
         String phone="0000000007"; if(!done){
@@ -40,13 +40,13 @@ public record RentalCheck(JdbcTemplate db, TransactionTemplate tx, UserAccountRe
                 class FixtureMail extends EmailOtpService {
                     String code;
                     FixtureMail(){super("","","",new tools.jackson.databind.ObjectMapper());}
-                    public void sendVerificationOtp(UserAccount u,String c,long m){mail.sendVerificationOtp(u,c,m);code=c;}
+                    public void sendVerificationOtp(UserAccount u,String c,long m){code=c;}
                     public void sendResetOtp(UserAccount u,String c,long m){mail.sendResetOtp(u,c,m);code=c;}
                 }
                 var fixture=new FixtureMail();
                 var accounts=new UserAccountService(users,bookings,encoder,fixture,5,60,5);
                 accounts.signup(new UserSignupRequest("Delivery test",email,phone,"T9"+UUID.randomUUID()));
-                System.out.println("RentalCheck signup sent");
+                System.out.println("RentalCheck signup fixture created");
                 var user=accounts.verifyEmail(new EmailOtpVerifyRequest(email,fixture.code));
                 accounts.requestReset(email);
                 String next="T7"+UUID.randomUUID();
@@ -67,15 +67,5 @@ public record RentalCheck(JdbcTemplate db, TransactionTemplate tx, UserAccountRe
         } catch(Exception e){System.out.println("RentalCheck fixture stopped "+e.getClass().getSimpleName());}
         }
         System.out.println("RentalCheck no fixture rows="+(!users.existsByEmailIgnoreCase(email)&&!users.existsByPhone(phone)&&db.queryForObject("select count(*) from booking where phone=?",Long.class,phone)==0));
-        try{
-            var cloud=ProviderSettings.cloud(System.getenv("CLOUDINARY_URL"));
-            String id="bike-rental/test-"+UUID.randomUUID();
-            var options=com.cloudinary.utils.ObjectUtils.asMap("public_id",id,"overwrite",false);
-            byte[] data=Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-            var image=cloud.uploader().upload(data,options);
-            System.out.println("RentalCheck photo uploaded="+id.equals(image.get("public_id")));
-            var result=cloud.uploader().destroy(id,com.cloudinary.utils.ObjectUtils.asMap("invalidate",true));
-            System.out.println("RentalCheck photo removed="+result.get("result"));
-        }catch(Exception e){System.out.println("RentalCheck photo error "+e.getClass().getSimpleName());}
     }
 }
