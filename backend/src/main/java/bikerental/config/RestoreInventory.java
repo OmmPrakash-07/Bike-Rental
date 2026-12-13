@@ -76,28 +76,26 @@ public class RestoreInventory implements ApplicationRunner {
       if(customers.size()!=4||bikes.size()!=20||bookings.size()!=13)throw new IOException();
       phase="preflight";
       try(var db=ds.getConnection()){
-        if(count(db,"SELECT COUNT(*) FROM bike WHERE image_url LIKE '%railway-recovered-%'")>0)return;
+        
         System.out.println("Restore destination users="+count(db,"SELECT COUNT(*) FROM users")+" bookings="+count(db,"SELECT COUNT(*) FROM booking")+" bikes="+count(db,"SELECT COUNT(*) FROM bike"));
       }
-      phase="cloud configuration";
-      String url=System.getenv("CLOUDINARY_URL").trim().replaceFirst("^CLOUDINARY_URL=","");
-      var cloud=new Cloudinary(url);
+      Map<String,byte[]> photos=new HashMap<>();
       for(var row:bikes){
         String id=row.get("id");
-        phase="photo "+id;
+        phase="encrypted photo "+id;
         if(!("/photo/"+id).equals(row.get("image_url")))throw new IOException();
-        byte[] data=get("/photo/"+id);
-        var result=cloud.uploader().upload(data,ObjectUtils.asMap("public_id","bike-rental/railway-recovered-"+id,"overwrite",false,"resource_type","image"));
-        String link=(String)result.get("secure_url");
-        if(link==null||!link.startsWith("https://")||link.length()>255)throw new IOException();
-        row.put("image_url",link);
-        System.out.println("Restore uploaded bike "+id);
+        photos.put(id,get("/photo/"+id));
+        row.put("image_url",null);
+      }
+      phase="private staging";
+      try(var db=ds.getConnection();var st=db.createStatement()){
+        st.execute("CREATE TABLE IF NOT EXISTS railway_photo_archive (railway_id BIGINT PRIMARY KEY, bike_id BIGINT UNIQUE NOT NULL, photo MEDIUMBLOB NOT NULL, original_available BOOLEAN NOT NULL)");
       }
       phase="transaction";
       try(var db=ds.getConnection()){
         db.setAutoCommit(false);
         try{
-          if(count(db,"SELECT COUNT(*) FROM bike WHERE image_url LIKE '%railway-recovered-%'")!=0)throw new SQLException();
+          if(count(db,"SELECT COUNT(*) FROM railway_photo_archive")!=0)throw new SQLException();
           boolean preserveBookings=count(db,"SELECT COUNT(*) FROM booking")==0;
           boolean preserveUsers=count(db,"SELECT COUNT(*) FROM users")==0;
           Map<String,String> users=new HashMap<>(),rides=new HashMap<>();
@@ -109,7 +107,14 @@ public class RestoreInventory implements ApplicationRunner {
           phase="bikes";
           for(var row:bikes){
             String old=row.remove("id");
-            rides.put(old,Long.toString(insert(db,"bike",row)));
+            String available=row.put("available","0");
+            long newId=insert(db,"bike",row);
+            rides.put(old,Long.toString(newId));
+            try(var st=db.prepareStatement("INSERT INTO railway_photo_archive(railway_id,bike_id,photo,original_available) VALUES (?,?,?,?)")){
+              st.setLong(1,Long.parseLong(old));st.setLong(2,newId);st.setBytes(3,photos.get(old));
+              st.setBoolean(4,"1".equals(available)||"true".equalsIgnoreCase(available));
+              st.executeUpdate();
+            }
           }
           phase="bookings";
           int missing=0;
@@ -121,7 +126,7 @@ public class RestoreInventory implements ApplicationRunner {
             insert(db,"booking",row);
           }
           phase="validate";
-          if(count(db,"SELECT COUNT(*) FROM bike WHERE image_url LIKE '%railway-recovered-%'")!=20)throw new SQLException();
+          if(count(db,"SELECT COUNT(*) FROM railway_photo_archive")!=20)throw new SQLException();
           db.commit();
           System.out.println("Restore committed users=4 bikes=20 bookings=13 historic missing bikes="+missing);
         }catch(Exception err){db.rollback();throw err;}
