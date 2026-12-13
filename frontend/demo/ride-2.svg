@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="Demo motorcycle illustration">
+<defs><radialGradient id="g"><stop stop-color="#ff7429" stop-opacity=".28"/><stop offset="1" stop-color="#101622"/></radialGradient>
+<g id="wheel"><circle r="61" fill="#090c13" stroke="#465062" stroke-width="2"/><circle r="45" fill="#172133" stroke="#ff7429" stroke-width="3"/><path d="M-44 0H44M0-44V44M-31-31L31 31M-31 31L31-31" stroke="#556275" stroke-width="5"/><circle r="21" fill="#a0a8ad"/><circle r="12" fill="#232a34"/></g></defs>
+<path fill="#101622" d="M0 0h640v360H0z"/><path fill="url(#g)" d="M0 0h640v360H0z"/>
+<ellipse cx="320" cy="308" rx="243" ry="10" fill="#060913"/>
+<g stroke-linecap="round" stroke-linejoin="round">
+<use href="#wheel" x="166" y="243"/><use href="#wheel" x="475" y="243"/>
+<path d="M475 243L407 86L378 78M166 243L286 226" stroke="#a2aebb" stroke-width="13" fill="none"/>
+<path d="M421 196Q476 156 526 201Q476 176 421 207" fill="#ff7429"/>
+<path d="M165 243L216 161L301 231L396 148L345 241H265L219 149" fill="#242b36" stroke="#677587" stroke-width="10"/>
+<path fill="#ff7429" d="M103 126L263 149Q316 85 396 134L354 173L263 178L155 158Z"/>
+<path d="M129 124L255 143" stroke="#080c13" stroke-width="20"/><path d="M126 117L236 134M302 130L352 122" stroke="#fff" stroke-opacity=".5" stroke-width="4"/>
+<circle cx="304" cy="213" r="32" fill="#424957" stroke="#979da7" stroke-width="5"/>
+<path d="M361 178Q402 263 294 256L137 221" stroke="#a8adb3" fill="none" stroke-width="10"/><path d="M134 220L242 244" stroke="#535f70" stroke-width="22"/>
+<path d="M404 98L389 58H369" stroke="#98a5b6" stroke-width="5" fill="none"/><path d="M360 56H385" stroke="#4e5c73" stroke-width="14"/>
+<path d="M396 86L442 80L450 117L410 121Z" fill="#ff7429"/><path d="M438 87L443 109" stroke="#fff8d3" stroke-width="9"/>
+</g><text x="320" y="342" text-anchor="middle" fill="#afbed1" font-family="sans-serif" font-size="13" letter-spacing="3">DEMO  /  02  ·  ILLUSTRATION</text></svg>
