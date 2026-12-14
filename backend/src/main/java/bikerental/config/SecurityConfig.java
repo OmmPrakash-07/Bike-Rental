@@ -90,6 +90,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
 
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").hasAuthority("SCOPE_user")
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/reviews").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/bookings/*/review").hasAuthority("SCOPE_user")
                         // Allow Spring error responses without requiring JWT
                         .dispatcherTypeMatchers(
                                 DispatcherType.ERROR)

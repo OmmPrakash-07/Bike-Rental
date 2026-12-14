@@ -82,4 +82,17 @@ public class BookingController {
     public Booking recordPayment(@PathVariable Long id) {
         return service.recordPickupPayment(id);
     }
+
+    public record ReviewInput(Integer rating, String comment) {}
+
+    @GetMapping("/reviews")
+    public List<BookingService.Review> reviews() {
+        return service.reviews();
+    }
+
+    @PostMapping("/{id}/review")
+    public BookingService.Review review(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt,
+                                        @RequestBody ReviewInput input) {
+        return service.review(id, userId(jwt), input.rating(), input.comment());
+    }
 }

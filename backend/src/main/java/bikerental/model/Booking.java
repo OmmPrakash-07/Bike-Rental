@@ -240,4 +240,19 @@ public class Booking {
     public Boolean getPayAtPickup() { return payAtPickup; }
     public void usePickupPayment() { payAtPickup = true; paidAt = null; }
     public void markPaid() { paidAt = java.time.LocalDateTime.now(); }
+
+    private Integer rideRating;
+    @jakarta.persistence.Column(length=500)
+    private String rideComment;
+
+    @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public Integer getRideRating() { return rideRating; }
+
+    @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public String getRideComment() { return rideComment; }
+
+    public void recordReview(int rating, String comment) {
+        rideRating = rating;
+        rideComment = comment;
+    }
 }

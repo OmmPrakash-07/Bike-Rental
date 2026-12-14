@@ -38,4 +38,6 @@ public interface BookingRepository
 
     @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM booking WHERE id = ?1 FOR UPDATE", nativeQuery = true)
     Optional<Booking> findLockedById(Long id);
+
+    List<Booking> findByRideRatingIsNotNullOrderByIdDesc();
 }

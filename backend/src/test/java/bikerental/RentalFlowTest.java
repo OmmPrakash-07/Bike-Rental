@@ -132,4 +132,29 @@ class RentalFlowTest {
         api("PUT",path+"/approve",manager,null,409);
         api("POST","bookings",owner,slot,200);
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    bikerental.repository.BookingRepository records;
+
+    @Test void reviewPrivacyAndEligibility() throws Exception {
+        String owner=customer("Revi","9000000098"), other=customer("Else","9000000099");
+        long bikeId=api("POST","bikes",admin(),Map.of("name","ReviewRide","type","Bike","modelYear",2024,"fuelType","PETROL","pricePerDay",800,"pricePerHour",100),200).get("id").asLong();
+        var ride=api("POST","bookings",owner,Map.of("bikeId",bikeId,"date",LocalDate.now().plusDays(5).toString(),
+                "rentalType","DAILY","durationDays",1,"rideRating",5),200);
+        long id=ride.get("id").asLong();
+        String path="bookings/"+id+"/review";
+        var review=Map.of("rating",4,"comment","Smooth ride");
+        api("POST",path,other,review,404);
+        api("POST",path,owner,review,409);
+        var booking=records.findById(id).orElseThrow();
+        assertNull(booking.getRideRating());
+        booking.setStatus("COMPLETED");
+        records.save(booking);
+        api("POST",path,owner,Map.of("rating",6),400);
+        api("POST",path,owner,review,200);
+        api("POST",path,owner,review,409);
+        var visible=api("GET","bookings/reviews",null,null,200).get(0);
+        assertEquals(3,visible.size());
+        assertEquals("Smooth ride",visible.get("comment").asString());
+    }
 }

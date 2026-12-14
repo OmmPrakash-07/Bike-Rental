@@ -1433,4 +1433,32 @@ public class BookingService {
         booking.markPaid();
         return bookingRepository.save(booking);
     }
+
+    public record Review(Long bikeId, int rating, String comment) {}
+
+    private Review publicReview(Booking b) {
+        return new Review(b.getBikeId(), b.getRideRating(), b.getRideComment());
+    }
+
+    public List<Review> reviews() {
+        return bookingRepository.findByRideRatingIsNotNullOrderByIdDesc()
+                .stream().map(this::publicReview).toList();
+    }
+
+    @Transactional
+    public Review review(Long id, Long owner, Integer rating, String comment) {
+        Booking b = lockedBooking(id);
+        if (!owner.equals(b.getUserId()))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found");
+        boolean finished = "COMPLETED".equals(b.getStatus()) ||
+                ("APPROVED".equals(b.getStatus()) && b.getPaidAt() != null &&
+                 b.getEndDateTime() != null && !b.getEndDateTime().isAfter(LocalDateTime.now(RENTAL_ZONE)));
+        if (!finished || b.getBikeId() == null || b.getRideRating() != null)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ride unavailable for review");
+        String text = comment == null ? "" : comment.strip();
+        if (rating == null || rating < 1 || rating > 5 || text.length() > 500)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
+        b.recordReview(rating, text);
+        return publicReview(bookingRepository.save(b));
+    }
 }
