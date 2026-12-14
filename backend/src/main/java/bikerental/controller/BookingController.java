@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import bikerental.model.Booking;
+import bikerental.model.Coupon;
+import bikerental.repository.CouponRepository;
 import bikerental.service.BookingService;
 
 @RestController
@@ -22,7 +24,9 @@ public class BookingController {
 
     private final BookingService service;
 
-    public BookingController(BookingService service) {
+    private final CouponRepository coupons;
+    public BookingController(BookingService service, CouponRepository coupons) {
+        this.coupons = coupons;
         this.service = service;
     }
 
@@ -94,5 +98,29 @@ public class BookingController {
     public BookingService.Review review(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt,
                                         @RequestBody ReviewInput input) {
         return service.review(id, userId(jwt), input.rating(), input.comment());
+    }
+
+    @GetMapping("/manage/coupons")
+    public List<Coupon> listCoupons() { return coupons.findAll(); }
+
+    @PutMapping("/manage/coupons")
+    public Coupon saveCoupon(@RequestBody Coupon c) {
+        if (c.code==null || !c.code.matches("[A-Z0-9_-]{3,24}") || c.expiresOn==null ||
+            c.percentOff==null || c.percentOff<1 || c.percentOff>99 ||
+            (c.enabled && !c.valid(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")))))
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.BAD_REQUEST, "Check coupon details");
+        return coupons.save(c);
+    }
+
+    @GetMapping("/coupon/{code}")
+    public Coupon checkCoupon(@PathVariable String code) { return service.validCoupon(code); }
+
+    public record Maintenance(Boolean enabled) {}
+    @PutMapping("/manage/maintenance/{id}")
+    public bikerental.model.Bike maintenance(@PathVariable Long id, @RequestBody Maintenance change) {
+        if (change.enabled()==null) throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.BAD_REQUEST);
+        return service.maintenance(id,change.enabled());
     }
 }

@@ -8,6 +8,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 public class Booking {
 
     @Id
@@ -255,4 +256,18 @@ public class Booking {
         rideRating = rating;
         rideComment = comment;
     }
+
+    private String couponCode;
+    private Double discountAmount;
+    private String noticeStage;
+
+    public String getCouponCode() { return couponCode; }
+    public void setCouponCode(String value) { couponCode = value; }
+    public Double getDiscountAmount() { return discountAmount; }
+    public void applyDiscount(double value) { discountAmount = value; }
+    public void prepareNotices() { noticeStage = "NEW"; }
+    public void queueConfirmation() {
+        if ("NEW".equals(noticeStage)) noticeStage = "CONFIRM";
+    }
+    public String noticeStage() { return noticeStage; }
 }

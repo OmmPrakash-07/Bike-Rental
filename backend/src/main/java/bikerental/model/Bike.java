@@ -127,4 +127,7 @@ public class Bike {
 
     @Column(length = 80)
     private String specificationsModel;
+
+    private Boolean maintenance;
+    public boolean isAvailable() { return available && !Boolean.TRUE.equals(maintenance); }
 }

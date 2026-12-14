@@ -107,6 +107,22 @@ public class EmailOtpService {
             </div>
             """.formatted(title, expiryMinutes, otp, note);
 
+        deliver(user,fullName,subject,html,textContent);
+    }
+
+    public void sendRide(UserAccount user, bikerental.model.Booking b, boolean reminder) {
+        validateConfiguration();
+        String subject = (reminder ? "Pickup reminder" : "Booking approved") + " · BikeRental #" + b.getId();
+        String text = subject + "\n" + b.getBikeName() + "\nPickup (IST) " +
+                b.getStartDateTime().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", java.util.Locale.ENGLISH)) +
+                "\nRental total INR " + String.format(java.util.Locale.ROOT,"%.2f",b.getTotalAmount()) +
+                "\nCheck My Bookings before pickup. Confirm the location with the shop.";
+        String html = "<div style='font:16px/1.7 Arial;color:#17243b'><h2>BikeRental</h2>" +
+                org.springframework.web.util.HtmlUtils.htmlEscape(text).replace("\n","<br>") + "</div>";
+        deliver(user,"Customer",subject,html,text);
+    }
+
+    private void deliver(UserAccount user,String fullName,String subject,String html,String textContent) {
         Map<String, Object> sender = Map.of(
                 "name", senderName,
                 "email", senderEmail
@@ -167,12 +183,12 @@ public class EmailOtpService {
 
                 throw new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE,
-                        "Could not send verification email. "
+                        "Could not send email. "
                                 + "Please try again");
             }
 
             System.out.println(
-                    "Verification email sent successfully "
+                    "Email sent successfully "
                             + "using Brevo API");
 
         } catch (InterruptedException ex) {

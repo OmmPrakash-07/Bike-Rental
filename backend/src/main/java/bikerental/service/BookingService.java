@@ -21,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 import bikerental.dto.BikeAvailabilityResponse;
 import bikerental.dto.DailyAvailabilityResponse;
 import bikerental.model.Bike;
+import bikerental.model.Coupon;
+import bikerental.repository.CouponRepository;
 import bikerental.model.Booking;
 import bikerental.model.UserAccount;
 import bikerental.repository.BikeRepository;
@@ -64,11 +66,14 @@ public class BookingService {
     private final BikeRepository bikeRepository;
     private final UserAccountService userService;
 
-    public BookingService(
+    private final CouponRepository coupons;
+
+    public BookingService(CouponRepository coupons,
             BookingRepository bookingRepository,
             BikeRepository bikeRepository,
             UserAccountService userService) {
 
+        this.coupons = coupons;
         this.bookingRepository = bookingRepository;
         this.bikeRepository = bikeRepository;
         this.userService = userService;
@@ -212,6 +217,14 @@ public class BookingService {
         booking.setPricePerHour(
                 hourlyPrice);
 
+        booking.prepareNotices();
+        if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
+            Coupon deal = validCoupon(request.getCouponCode());
+            double discount = roundMoney(totalAmount * deal.percentOff / 100.0);
+            booking.setCouponCode(deal.code);
+            booking.applyDiscount(discount);
+            totalAmount -= discount;
+        }
         booking.usePickupPayment();
         booking.setTotalAmount(
                 roundMoney(totalAmount));
@@ -649,6 +662,9 @@ public class BookingService {
                     "Bike is already assigned to another booking during this time");
         }
 
+        if (Boolean.TRUE.equals(bike.getMaintenance()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Vehicle under maintenance");
+        booking.queueConfirmation();
         booking.setStatus(
                 "APPROVED");
 
@@ -1460,5 +1476,26 @@ public class BookingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid review");
         b.recordReview(rating, text);
         return publicReview(bookingRepository.save(b));
+    }
+
+    public Coupon validCoupon(String code) {
+        return coupons.findById(code.trim().toUpperCase(Locale.ROOT))
+                .filter(c -> c.valid(LocalDate.now(RENTAL_ZONE)))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired coupon"));
+    }
+
+    @Transactional
+    public Bike maintenance(Long id, boolean enabled) {
+        Bike bike = bikeRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (enabled) {
+            var reservations = new ArrayList<>(bookingRepository.findByBikeIdAndStatusIn(id, ACTIVE_STATUSES));
+            reservations.addAll(bookingRepository.findByBikeIdIsNullAndBikeNameIgnoreCaseAndStatusIn(bike.getName(),ACTIVE_STATUSES));
+            if (reservations.stream().anyMatch(b -> b.getEndDateTime()==null ||
+                    b.getEndDateTime().isAfter(LocalDateTime.now(RENTAL_ZONE))))
+                throw new ResponseStatusException(HttpStatus.CONFLICT,"Resolve active reservations first");
+        }
+        bike.setMaintenance(enabled);
+        return bikeRepository.save(bike);
     }
 }

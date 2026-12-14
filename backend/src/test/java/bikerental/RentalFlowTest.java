@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
+    "app.notices.delay=3600000",
     "spring.datasource.url=jdbc:h2:mem:rental;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,DATE",
     "spring.datasource.username=sa","spring.datasource.password=",
     "spring.datasource.driver-class-name=org.h2.Driver","spring.jpa.hibernate.ddl-auto=create-drop",
@@ -156,5 +157,38 @@ class RentalFlowTest {
         var visible=api("GET","bookings/reviews",null,null,200).get(0);
         assertEquals(3,visible.size());
         assertEquals("Smooth ride",visible.get("comment").asString());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    bikerental.service.RideNotices notices;
+
+    @Test void operationsAndNotifications() throws Exception {
+        String manager=admin(), owner=customer("Morgan","9000000077");
+        long id=api("POST","bikes",manager,Map.of("name","Operations bike","type","Bike","modelYear",2024,
+                "fuelType","PETROL","pricePerDay",800,"pricePerHour",100),200).get("id").asLong();
+        String ops="bookings/manage/", maintenance=ops+"maintenance/"+id;
+        Map<String,Boolean> on=Map.of("enabled",true);
+        var slot=Map.of("bikeId",id,"date",LocalDate.now().plusDays(6).toString(),"rentalType","DAILY","durationDays",1,"couponCode","SAVE20");
+        api("PUT",maintenance,owner,on,403);
+        assertFalse(api("PUT",maintenance,manager,on,200).get("available").asBoolean());
+        api("POST","bookings",owner,slot,409);
+        api("PUT",maintenance,manager,Map.of("enabled",false),200);
+        api("POST","bookings",owner,slot,400);
+        var deal=Map.of("code","SAVE20","enabled",true,"percentOff",20,"expiresOn",LocalDate.now().plusDays(4).toString());
+        api("PUT",ops+"coupons",owner,deal,403);
+        api("PUT",ops+"coupons",manager,deal,200);
+        api("GET","bookings/coupon/SAVE20",owner,null,200);
+        var b=api("POST","bookings",owner,slot,200);
+        assertEquals(640,b.get("totalAmount").asDouble(),0.01);
+        api("PUT",maintenance,manager,on,409);
+        long bookingId=b.get("id").asLong();
+        api("PUT","bookings/"+bookingId+"/approve",manager,null,200);
+        notices.dispatch(); notices.dispatch();
+        verify(mail,times(1)).sendRide(any(),argThat(x->x.getId().equals(bookingId)),eq(false));
+        var booked=records.findById(bookingId).orElseThrow();
+        booked.setStartDateTime(java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")).plusHours(1));
+        records.save(booked);
+        notices.dispatch(); notices.dispatch();
+        verify(mail,times(1)).sendRide(any(),argThat(x->x.getId().equals(bookingId)),eq(true));
     }
 }

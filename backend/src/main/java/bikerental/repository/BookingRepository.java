@@ -40,4 +40,19 @@ public interface BookingRepository
     Optional<Booking> findLockedById(Long id);
 
     List<Booking> findByRideRatingIsNotNullOrderByIdDesc();
+
+    @org.springframework.data.jpa.repository.Query("""
+        select b from Booking b where b.status='APPROVED' and b.startDateTime > ?1
+        and (b.noticeStage='CONFIRM' or (b.noticeStage='REMIND' and b.startDateTime <= ?2))
+        order by b.startDateTime
+        """)
+    List<Booking> dueNotices(java.time.LocalDateTime now, java.time.LocalDateTime soon,
+                             org.springframework.data.domain.Pageable page);
+
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("""
+        update Booking b set b.noticeStage=?3 where b.id=?1 and b.noticeStage=?2 and b.status='APPROVED'
+        """)
+    int moveNotice(Long id, String expected, String next);
 }
