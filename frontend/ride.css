@@ -33,3 +33,16 @@ html[data-theme=light] .mobile-menu-button span{background:#18283f}
 html[data-theme=light] :is(.field-error,.auth-error){color:#a22020}
 html[data-theme=light] .auth-error.success{color:#106139}
 @media(max-width:420px){.navbar .ride-theme{width:36px;min-height:36px;margin-right:4px}.navbar .logo{font-size:1.12rem}.ride-bar small{width:100%}}
+
+#my-bookings { scroll-margin-top: 100px; }
+#help .booking-help-link, #help .booking-help-link:visited {
+  display:inline-flex; align-items:center; justify-content:center; gap:12px;
+  min-height:48px; max-width:100%; padding:12px 24px; margin-top:22px;
+  background:#ff812d; color:#241207; border-radius:14px;
+  font:700 16px/1.4 'DM Sans',sans-serif; text-decoration:none;
+  box-shadow:0 6px 18px #ff69001a;
+}
+#help .booking-help-link:hover { background:#ff994e; }
+#help .booking-help-link:focus-visible { outline:3px solid currentColor; outline-offset:3px; box-shadow:0 0 0 6px #ffae72; }
+#help .booking-help-link span { font-size:20px; line-height:1; }
+#help .contact-info + .help-text { margin:16px auto 0; }
