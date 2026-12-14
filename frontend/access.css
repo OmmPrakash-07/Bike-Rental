@@ -1,0 +1,92 @@
+/* Shared customer and staff sign-in */
+.account-page {
+  --pad:clamp(18px,5vw,30px);
+  --accent:#ff791b;
+  --ink:#f7f9ff;
+  --surface:#080f1e;
+  --line:#52627b;
+  --sub:#b7c3d7;
+  padding:22px 12px;
+  background:radial-gradient(ellipse at 50% 32%,#1b2f50 0,transparent 62%),#050a14;
+}
+.account-page .account-card {
+  position:relative;
+  width:min(100%,496px);
+  background:var(--surface);
+  color:var(--ink);
+  padding:18px var(--pad) 16px;
+  border:1px solid var(--line);
+  border-radius:26px;
+  overflow:hidden;
+  box-shadow:0 22px 70px #0006;
+}
+.account-card .brand {
+  display:block;text-align:center;width:fit-content;margin:0 auto;
+  font:italic 800 clamp(22px,6.5vw,33px)/1.2 Syne,Arial,sans-serif;
+  letter-spacing:-.055em;color:var(--ink);
+}
+.account-card .brand span{color:var(--accent)}
+.account-card .ride-theme {
+  position:absolute;right:12px;top:16px;min-height:36px;width:36px;
+  border:0;background:transparent;font-size:19px;color:var(--sub);
+}
+.access-art {
+  display:block;width:calc(100% + 2 * var(--pad));height:auto;aspect-ratio:2.62;
+  object-fit:cover;margin:0 calc(-1 * var(--pad));
+  mask-image:linear-gradient(transparent,black 19%,black 78%,transparent);
+}
+#accountTitle {
+  text-align:center;font:800 clamp(21px,5.7vw,29px)/1.2 Syne,Arial,sans-serif;
+  letter-spacing:-.04em;margin:4px 0 18px;color:var(--ink);
+}
+#authTabs {
+  padding:0;gap:0;border:1px solid var(--line);background:#1d2739;
+  grid-template-columns:1fr 1fr;border-radius:13px;margin-bottom:19px;
+}
+#authTabs .auth-tab,.role-foot,.account-card .submit-button {
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  font:700 16px/1.25 'DM Sans',sans-serif;
+}
+#authTabs .auth-tab {color:var(--sub);min-height:48px;border-radius:12px}
+#authTabs .auth-tab[aria-pressed=true],.account-card .submit-button {
+  background:linear-gradient(105deg,#ff872e,#ff7213);color:#101521;
+}
+.account-card label{font-size:15px;color:var(--ink);margin-bottom:7px}
+.account-card .form-group{margin:0 0 14px}
+.account-card input{font-size:16px;min-height:48px}
+.access-input,.password-wrap{position:relative}
+:is(.access-input,.password-wrap)>svg{
+  position:absolute;top:50%;transform:translateY(-50%);left:14px;
+  color:var(--sub);pointer-events:none;
+}
+.account-card :is(#loginForm,#userLoginForm) input{
+  background:#101a2b;color:var(--ink);border:1px solid var(--line);padding-left:45px;
+}
+.account-card input::placeholder{color:var(--sub);opacity:.86}
+.account-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #ff842733}
+.account-card .field-error:empty{display:none}
+.account-card .field-error{font-size:13px}
+.account-card .show-password-btn{min-height:44px;min-width:44px;display:grid;place-items:center;color:var(--sub);right:3px}
+.show-password-btn[aria-label="Hide password"]::after{content:'';width:23px;height:2px;background:currentColor;position:absolute;transform:rotate(-45deg)}
+#forgot{display:block;margin:-14px 0 4px auto;padding:0;color:var(--accent);font-size:14px}
+.account-card .submit-button{min-height:53px;font-size:18px;position:relative;border-radius:12px}
+.account-card .submit-button:not(:disabled):hover,#authTabs .auth-tab:hover{filter:brightness(1.09)}
+#loginButton{margin-top:48px}
+:is(#loginButton,#userLoginButton)::after{content:'→';font-size:24px;position:absolute;right:18px}
+.account-card .role-foot{font-size:15px;font-weight:400;min-height:44px;color:var(--sub);margin:6px 0 0;gap:5px}
+.role-foot .text-button{font-size:inherit;color:var(--accent);padding:10px 0}
+.account-card .back-link{margin:5px auto 0;color:var(--sub);width:fit-content;padding:6px}
+#loginError{margin-bottom:-30px}
+.account-card:has(:is(#recovery,#emailOtpPanel,#userSignupForm):not([hidden])) .access-art{height:85px;object-position:center 49%}
+html[data-theme=light] .account-page{background:#edf2fa;--surface:#fff;--ink:#111e32;--sub:#485870;--line:#aab7cb;--accent:#ad4300}
+@media(max-width:420px){
+  .account-page{padding:10px 7px;--pad:16px}
+  .account-card .ride-theme{right:5px;top:11px}
+  #authTabs .auth-tab{font-size:14px;gap:6px;padding:6px}
+  .account-card .submit-button{font-size:16px}
+  :is(#loginButton,#userLoginButton)::after{right:12px}
+}
+@media(max-height:760px) and (min-width:421px){
+  .account-page{padding:10px}
+  .access-art{height:145px}
+}

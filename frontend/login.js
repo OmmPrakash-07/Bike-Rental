@@ -1,3 +1,4 @@
+(() => {
 const API_BASE = window.BIKE_RENTAL_CONFIG.API_BASE_URL.replace(/\/$/, "");
 const ADMIN_TOKEN_KEY = "bikeRentalAdminToken";
 
@@ -35,7 +36,7 @@ async function login(event) {
     if (firstInvalid) { document.getElementById(firstInvalid).focus(); return; }
 
     const button = document.getElementById("loginButton");
-    button.disabled = true; button.textContent = "Signing In…";
+    document.getElementById("authTabs").inert=true; button.disabled = true; button.textContent = "Signing In…";
     try {
         const res = await fetch(`${API_BASE}/api/auth/login`, {
             method: "POST",
@@ -51,7 +52,7 @@ async function login(event) {
         console.error(error);
         setLoginError("Backend is not reachable. Check the API URL and deployment status.");
     } finally {
-        button.disabled = false; button.textContent = "Sign In";
+        button.disabled = false; button.textContent = "Log in as admin"; document.getElementById("authTabs").inert=false;
     }
 }
 
@@ -63,6 +64,9 @@ document.getElementById("togglePasswordButton").addEventListener("click", () => 
     const button = document.getElementById("togglePasswordButton");
     const show = input.type === "password";
     input.type = show ? "text" : "password";
-    button.textContent = show ? "Hide" : "Show";
+    button.setAttribute("aria-label",show ? "Hide password" : "Show password");
     input.focus();
 });
+
+
+})();

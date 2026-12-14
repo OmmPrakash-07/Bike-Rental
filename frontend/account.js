@@ -45,16 +45,33 @@ function hideOtpPanel() {
     resendTimerId = null;
 }
 
+let existingProfile = null;
+let activeMode = "login";
 function setMode(mode) {
-    document.getElementById("recovery").hidden = true;
+    const el = id => document.getElementById(id);
+    activeMode = mode;
+    el("recovery").hidden = true;
     hideOtpPanel();
-    const signup = mode === "signup";
-    document.getElementById("userLoginForm").hidden = signup;
-    document.getElementById("userSignupForm").hidden = !signup;
-    document.getElementById("loginTab").classList.toggle("active", !signup);
-    document.getElementById("signupTab").classList.toggle("active", signup);
-    document.getElementById("loginTab").setAttribute("aria-selected", String(!signup));
-    document.getElementById("signupTab").setAttribute("aria-selected", String(signup));
+    const admin = mode === "admin", signup = mode === "signup";
+    el("accountTitle").textContent = admin ? "Welcome back" : existingProfile ? "Your account" : signup ? "Create account" : "Welcome back";
+    el("signedInPanel").hidden = admin || !existingProfile;
+    el("authForms").hidden = admin || !!existingProfile;
+    el("loginForm").hidden = !admin;
+    el("userLoginForm").hidden = signup || admin;
+    el("userSignupForm").hidden = !signup;
+    el("loginTab").setAttribute("aria-pressed", String(!admin));
+    el("adminTab").setAttribute("aria-pressed", String(admin));
+    for (const id of ["password","loginPassword","signupPassword","signupConfirmPassword"]) {
+        el(id).value = "";
+        el(id).type = "password";
+        fieldError(id);
+    }
+    for (const button of document.querySelectorAll(".show-password-btn")) {
+        if (button.querySelector("svg")) button.setAttribute("aria-label","Show password");
+        else button.textContent = "Show";
+    }
+    el("loginError").hidden = true;
+    fieldError("username");
     authError();
 }
 
@@ -83,6 +100,7 @@ function startResendCountdown(seconds = 60) {
 }
 
 function showOtpPanel(email, resendAfterSeconds = 60, message = "") {
+    document.getElementById("accountTitle").textContent = "Check your inbox";
     pendingOtpEmail = email.trim().toLowerCase();
     document.getElementById("authTabs").hidden = true;
     document.getElementById("userLoginForm").hidden = true;
@@ -97,9 +115,10 @@ function showOtpPanel(email, resendAfterSeconds = 60, message = "") {
 }
 
 function redirectAfterAuth() {
-    const target = localStorage.getItem("bikeRentalReturnTo") || "/";
+    const target = localStorage.getItem("bikeRentalReturnTo") || "vehicles.html";
     localStorage.removeItem("bikeRentalReturnTo");
-    window.location.href = target.startsWith("#") ? `/${target}` : target;
+    const next = new URL(target.startsWith("#") ? "vehicles.html"+target : target, window.location.href);
+    window.location.href = next.origin === location.origin ? next.href : "vehicles.html";
 }
 
 async function login(event) {
@@ -123,6 +142,7 @@ async function login(event) {
 
     const button = document.getElementById("userLoginButton");
     button.disabled = true;
+    document.getElementById("authTabs").inert = document.getElementById("userLoginForm").inert = true;
     button.textContent = "Signing in…";
 
     try {
@@ -147,7 +167,8 @@ async function login(event) {
         authError(error.message);
     } finally {
         button.disabled = false;
-        button.textContent = "Login";
+        document.getElementById("authTabs").inert = document.getElementById("userLoginForm").inert = false;
+        button.textContent = "Log in as customer";
     }
 }
 
@@ -187,6 +208,7 @@ async function signup(event) {
 
     const button = document.getElementById("userSignupButton");
     button.disabled = true;
+    document.getElementById("authTabs").inert = document.getElementById("userSignupForm").inert = true;
     button.textContent = "Sending OTP…";
 
     try {
@@ -203,6 +225,7 @@ async function signup(event) {
         authError(error.message);
     } finally {
         button.disabled = false;
+        document.getElementById("authTabs").inert = document.getElementById("userSignupForm").inert = false;
         button.textContent = "Create Account";
     }
 }
@@ -280,19 +303,20 @@ async function showExistingSession() {
             headers: { Authorization: `Bearer ${token}` },
             cache: "no-store"
         });
-        if (!res.ok) throw new Error();
+        if (!res.ok) { if (res.status === 401 && token === localStorage.getItem(TOKEN_KEY)) clearSession(); return; }
 
         const profile = await res.json();
-        document.getElementById("authForms").hidden = true;
-        document.getElementById("signedInPanel").hidden = false;
+        if (token !== localStorage.getItem(TOKEN_KEY)) return;
+        existingProfile = profile;
+        if (activeMode !== "admin") setMode("login");
         document.getElementById("signedInName").textContent = profile.fullName;
         document.getElementById("signedInEmail").textContent = `${profile.email} • +91 ${profile.phone}`;
-    } catch {
-        clearSession();
-    }
+    } catch { /* Keep an existing session during network interruptions. */ }
 }
 
-document.getElementById("loginTab").addEventListener("click", () => setMode("login"));
+document.getElementById("loginTab").onclick = () => { if(activeMode!=="login") setMode("login"); };
+document.getElementById("adminTab").onclick = () => { if(activeMode!=="admin") setMode("admin"); };
+document.getElementById("returnLogin").onclick = () => setMode("login");
 document.getElementById("signupTab").addEventListener("click", () => setMode("signup"));
 document.getElementById("userLoginForm").addEventListener("submit", login);
 document.getElementById("userSignupForm").addEventListener("submit", signup);
@@ -314,7 +338,8 @@ document.querySelectorAll("[data-password-target]").forEach(button => button.add
     const input = document.getElementById(button.dataset.passwordTarget);
     const show = input.type === "password";
     input.type = show ? "text" : "password";
-    button.textContent = show ? "Hide" : "Show";
+    if (button.querySelector("svg")) button.setAttribute("aria-label",show ? "Hide password" : "Show password");
+    else button.textContent = show ? "Hide" : "Show";
 }));
 
 document.querySelectorAll("input").forEach(input => input.addEventListener("input", () => fieldError(input.id)));
@@ -324,7 +349,7 @@ document.getElementById("accountLogoutButton").addEventListener("click", () => {
 });
 
 const mode = new URLSearchParams(window.location.search).get("mode");
-setMode(mode === "signup" ? "signup" : "login");
+setMode(["signup","admin"].includes(mode) ? mode : "login");
 showExistingSession();
 
 (() => {
@@ -343,6 +368,7 @@ showExistingSession();
         resetForm();
         authError();
         el("authTabs").hidden = el("userLoginForm").hidden = true;
+        el("accountTitle").textContent="Reset password";
         form.hidden = false;
         email.value = el("loginEmail").value.trim();
         email.focus();
