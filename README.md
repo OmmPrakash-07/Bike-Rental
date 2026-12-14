@@ -4,6 +4,15 @@ BikeRental is a full-stack portfolio project for hourly and daily motorcycle and
 
 [Browse vehicles](https://bike-rental-phi.vercel.app/vehicles.html) · [Customer account](https://bike-rental-phi.vercel.app/account.html) · [Admin login](https://bike-rental-phi.vercel.app/login.html) · [Catalog API](https://bike-rental-backend-ew5g.onrender.com/api/bikes) · [Health check](https://bike-rental-backend-ew5g.onrender.com/api/health)
 
+## Rental operations
+
+- **My Bookings** opens from the help card. Apply one coupon in the booking form before submitting. The server recalculates the total and validates the code on the request date in Asia/Kolkata.
+- **Admin → Coupons** creates or updates reusable percentage codes (1–99%, valid through the selected date in India). No discount is active by default. Disable codes to stop new redemptions.
+- **Admin → Vehicle maintenance** pauses new requests until an administrator finishes maintenance. Active or future pending and approved reservations block the change.
+- **Download payments** exports an Excel workbook for the selected pickup period, including collected amounts and discounts. The report excludes unpaid bookings.
+- Only requests created after this release qualify for email notifications. Approval queues confirmation for an active verified account. A reminder is scheduled in the two hours before pickup if confirmation went out earlier. No historical email backfill.
+- The scheduler checks every minute while the API is running. A sleeping service can delay or miss notices. Check booking notice stages FAILED and SENDING before any manual retry, since a provider timeout may follow successful delivery.
+
 ## Customer tools
 
 - Save favourites on the current browser and use **Saved** to filter the fleet. Select up to three rides and open **Compare** to see rates, fuel, year, rider scores and availability.
@@ -17,7 +26,7 @@ BikeRental is a full-stack portfolio project for hourly and daily motorcycle and
 The frontend runs on **Vercel** and calls a **Dockerized Spring Boot API on Render**. **TiDB Cloud Starter** stores the application data and recovered photos. Railway was the migration source.
 
 - The live catalog displayed all **20 original vehicles and 20 original photos** after the 10 demo listings were removed. The availability flags were restored from the saved Railway inventory. Current availability also depends on reservations.
-- The migration restored four customer accounts and 13 bookings. Nine historical bookings remain unlinked. Four had no source user ID and five referred to accounts absent from the import. Only link these after verifying original ownership.
+- Four linked bookings remained after nine unlinked records were archived. A separate TiDB restore matched the original counts and booking checksum before cleanup.
 - A fresh clone starts with an empty catalog. The repository contains no production database dump or customer credentials.
 
 ## How it works

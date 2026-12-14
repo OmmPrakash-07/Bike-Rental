@@ -1426,18 +1426,21 @@ function currentSpecificationPayload() {
 // STATS
 // ---------------------------------------------------------
 
-function renderInsights() {
+function pickupRows() {
     const period = document.getElementById("insightPeriod").value;
     const now = new Date();
     const iso = day => new Date(day.getTime() - day.getTimezoneOffset()*60000).toISOString().slice(0,10);
     const today = iso(now);
     now.setDate(now.getDate()+30);
     const end = iso(now);
-    const rows = bookingsCache.filter(b => period === "all" || (period === "month"
+    return bookingsCache.filter(b => period === "all" || (period === "month"
         ? String(b.date).slice(0,7) === today.slice(0,7) : b.date >= today && b.date < end));
-    const approved = rows.filter(b => b.status === "APPROVED");
+}
+function renderInsights() {
+    const rows=pickupRows();
+    const approved = rows.filter(b => ["APPROVED","COMPLETED"].includes(b.status));
     const paid = approved.filter(b => b.paidAt);
-    const due = approved.filter(b => b.payAtPickup && !b.paidAt);
+    const due = approved.filter(b => b.status==="APPROVED" && b.payAtPickup && !b.paidAt);
     const sum = list => list.reduce((n,b)=>n+Number(b.totalAmount || 0),0).toLocaleString("en-IN",{style:"currency",currency:"INR"});
     const counts = new Map();
     approved.forEach(b=>counts.set(b.bikeName,(counts.get(b.bikeName)||0)+1));
@@ -1448,7 +1451,7 @@ function renderInsights() {
             <div><span>Due at pickup</span><strong>${sum(due)}</strong><small>${due.length} approved and unpaid</small></div>
             <div><span>Most booked vehicle</span><strong>${top ? escapeHtml(top[0]) : "—"}</strong><small>${top?.[1] || 0} approved bookings</small></div>
         </div>
-        ${["PENDING","APPROVED","REJECTED","CANCELLED"].map(status => {
+        ${["PENDING","APPROVED","COMPLETED","REJECTED","CANCELLED"].map(status => {
             const n=rows.filter(b=>b.status===status).length;
             const label=status[0]+status.slice(1).toLowerCase();
             return `<div class="insight-row"><span>${label}</span><progress aria-label="${label}" value="${n}" max="${rows.length||1}"></progress><b>${n}</b></div>`;
@@ -1906,6 +1909,7 @@ async function loadBikes() {
 
         bikesCache =
             await res.json();
+        opsPanel.fleet();
 
 
         renderBikes();
@@ -4173,6 +4177,7 @@ async function refreshAdminData() {
 
 
     await Promise.all([
+        opsPanel.refresh(),
         loadBikes(),
         loadBookings(),
         loadUsers()
@@ -4421,6 +4426,7 @@ document.addEventListener(
 // ---------------------------------------------------------
 
 Promise.all([
+    opsPanel.refresh(),
     loadBikes(),
     loadBookings(),
     loadUsers()

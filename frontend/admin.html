@@ -449,7 +449,15 @@
 .insight-row b {text-align:right}
 .status-cancelled {color:#c4cede}
 </style>
-</head>
+<style>
+.operations details{border-top:1px solid #ffffff25;margin-top:18px;padding:15px 0}
+.operations summary{font-weight:700;font-size:1.06rem;cursor:pointer}
+.operations small,.operations p{display:block;margin:10px 0;color:#aebdd1}
+.ops-row{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0;overflow-wrap:anywhere}
+.ops-row label{display:grid;gap:6px;flex:1 1 135px}
+.ops-row :is(input,select){background:#152238;color:#f7faff;border:1px solid #40516a;max-width:100%;min-width:0;padding:12px;border-radius:10px;color-scheme:dark}
+.ops-row button{width:auto;min-height:44px}
+</style></head>
 
 <body>
 
@@ -601,6 +609,24 @@
         <div id="insightsBody" aria-live="polite">Loading bookings…</div>
     </section>
 
+    <section class="insights operations" aria-label="Rental operations">
+        <button class="secondary-btn compact-btn" type="button" onclick="exportRevenue()">Download payments (.xlsx)</button>
+        <small>Uses the pickup period above. Only recorded payments are included.</small>
+        <details><summary>Coupons</summary>
+          <form id="couponAdmin" class="ops-row">
+            <label>Code<input id="adminCode" placeholder="Code" required pattern="[a-zA-Z0-9_\-]{3,24}" maxlength="24"></label>
+            <label>Discount (%)<input id="adminPercent" type="number" min="1" max="99" required></label>
+            <label>Valid through (IST)<input type="date" id="couponUntil" required></label>
+            <button class="primary-btn" id="createDeal">Save coupon</button>
+          </form>
+          <div id="couponList" aria-live="polite"></div>
+        </details>
+        <details><summary>Vehicle maintenance</summary>
+          <p>Pauses new bookings. Resolve upcoming and active reservations first. Finishing maintenance restores the previous availability setting.</p>
+          <div class="ops-row"><select id="serviceBike" aria-label="Choose vehicle"></select>
+          <button type="button" class="secondary-btn" disabled id="serviceToggle">Start maintenance</button></div>
+        </details>
+    </section>
     <!-- ADD / EDIT VEHICLE -->
 
     <section class="panel-card form-panel">
@@ -1344,6 +1370,8 @@
 ></div>
 
 <script src="config.js"></script>
+<script src="revenue.js"></script>
+<script src="operations.js"></script>
 <script src="script.js"></script>
 
 </body>

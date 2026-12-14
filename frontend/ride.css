@@ -46,3 +46,6 @@ html[data-theme=light] .auth-error.success{color:#106139}
 #help .booking-help-link:focus-visible { outline:3px solid currentColor; outline-offset:3px; box-shadow:0 0 0 6px #ffae72; }
 #help .booking-help-link span { font-size:20px; line-height:1; }
 #help .contact-info + .help-text { margin:16px auto 0; }
+.ride-coupon {margin:14px 0}
+.ride-coupon input {flex:1;min-width:105px;width:0;text-transform:uppercase}
+.ride-coupon small {display:block;color:var(--text-secondary);line-height:1.5}

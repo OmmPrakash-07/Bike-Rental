@@ -1883,6 +1883,7 @@ function openBookingModal(bikeId) {
   lastFocusedElement = document.activeElement;
 
   document.getElementById("bookingForm").reset();
+  resetDeal();
 
   [
     "pickupDate",
@@ -1948,6 +1949,36 @@ function closeBookingModal() {
   hideModal("bookingModal");
 }
 
+let activeDeal=null, dealVersion=0;
+const dealInput=document.getElementById("rideCode");
+const dealMessage=document.getElementById("dealMessage");
+function resetDeal(){
+  dealVersion++;
+  activeDeal=null;
+  dealMessage.textContent="";
+  document.getElementById("applyDeal").textContent="Apply";
+}
+dealInput.oninput=()=>{ resetDeal();updateBookingEstimate(); };
+document.getElementById("applyDeal").onclick=async function(){
+  if(activeDeal){dealInput.value="";dealInput.oninput();return}
+  const code=dealInput.value.trim().toUpperCase();
+  if(!/^[A-Z0-9_-]{3,24}$/.test(code)){dealMessage.textContent="Enter a valid coupon code.";return}
+  const version=++dealVersion;
+  this.disabled=true;
+  try{
+    const res=await authFetch(BOOKING_API+"/coupon/"+encodeURIComponent(code),{cache:"no-store"});
+    if(!res.ok)throw Error(res.status===400?"Invalid or expired coupon.":"Cannot check coupon right now.");
+    const deal=await res.json();
+    if(version!==dealVersion)return;
+    activeDeal=deal;this.textContent="Remove";
+    dealMessage.textContent=deal.code+" applied · "+deal.percentOff+"% off";
+    updateBookingEstimate();
+  }catch(err){if(version===dealVersion)dealMessage.textContent=err.message}
+  finally{this.disabled=false}
+};
+function netPrice(total){
+  return (total-(activeDeal?Math.round(total*activeDeal.percentOff)/100:0)).toFixed(2);
+}
 function updateBookingEstimate() {
   if (!selectedBike) return;
 
@@ -2031,7 +2062,7 @@ function updateBookingEstimate() {
 
     estimate.innerHTML = `
       <span>Estimated rental total</span>
-      <strong>₹${total.toFixed(2)}</strong>
+      <strong>₹${netPrice(total)}</strong>
       <small>
         ${billableHours} hour${billableHours === 1 ? "" : "s"} ×
         ₹${hourlyPrice.toFixed(2)}/hour
@@ -2054,7 +2085,7 @@ function updateBookingEstimate() {
 
   estimate.innerHTML = `
     <span>Estimated rental total</span>
-    <strong>₹${total.toFixed(2)}</strong>
+    <strong>₹${netPrice(total)}</strong>
     <small>
       ${days} day${days === 1 ? "" : "s"} ×
       ₹${dailyPrice.toFixed(2)}/day
@@ -2070,6 +2101,10 @@ async function submitBooking(event) {
 
   if (!values) return;
 
+  if(dealInput.value.trim() && !activeDeal){
+    dealMessage.textContent="Apply the coupon or clear it before booking.";
+    dealInput.focus();return;
+  }
   const button = document.getElementById("submitBookingButton");
 
   setButtonLoading(
@@ -2084,6 +2119,7 @@ async function submitBooking(event) {
       bikeId: selectedBike.id,
       date: values.date,
       rentalType: values.rentalType,
+      couponCode:activeDeal?.code,
     };
 
     if (values.rentalType === "HOURLY") {
@@ -2366,6 +2402,7 @@ async function loadMyBookings() {
             </div>
 
             <p class="payment-note">${paymentNote(booking)}</p>
+            ${booking.discountAmount ? `<p class="payment-note">Saved ₹${Number(booking.discountAmount).toFixed(2)} with ${escapeHtml(booking.couponCode)}</p>` : ""}
             ${rides.actions(booking)}
             ${booking.status === "PENDING" ? `<button type="button" class="cancel-request" onclick="cancelRequest(${Number(booking.id)}, this)">Cancel request</button>` : ""}
             <button
