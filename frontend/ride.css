@@ -1,0 +1,35 @@
+.ride-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ride-bar{margin:0 0 18px}
+.ride-bar small{color:var(--text-secondary)}
+.ride-btn{font:600 14px 'DM Sans',sans-serif;line-height:1.2;cursor:pointer;color:var(--text-primary,#edf2ff);background:var(--bg-input,#192337);border:1px solid var(--border-hover,#435069);border-radius:12px;min-height:42px;width:auto;padding:9px 13px;transition:background .15s}
+.ride-btn:hover:not(:disabled),.ride-btn[aria-pressed=true],#rideReview button{background:#ff7b27;color:#201205;border-color:#ff7b27}
+.ride-btn:disabled{opacity:.6;cursor:default}
+.ride-btn:focus-visible{outline:3px solid #ed8526;outline-offset:2px}
+.ride-theme{margin-left:auto;margin-right:10px;width:42px;flex:none;padding:0;font-size:21px;border-radius:50%}
+.account-card .ride-theme{float:right;margin:0}
+.vehicle-card-body .ride-tools{margin:0;gap:6px}
+.vehicle-card-body .ride-btn{flex:1 0 auto;font-size:13px;padding:8px}
+.ride-btn[data-action=reviews]{background:transparent;color:var(--text-secondary);border-color:transparent}
+#rideDialog{margin:auto;width:min(650px,94vw);max-height:85dvh;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-hover);border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:0 22px 70px #0004}
+#rideDialog::backdrop{background:#020816ad;backdrop-filter:blur(4px)}
+#rideDialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+#rideTitle{font-size:1.3rem;margin:0}
+#ridePanel p{margin:10px 0;color:var(--text-secondary);overflow-wrap:anywhere}
+#ridePanel article{padding:16px 0;border-top:1px solid var(--border-hover)}
+.ride-scroll{overflow:auto}
+#ridePanel table{width:100%;border-collapse:collapse;font-size:.9rem}
+#ridePanel :is(td,th){text-align:left;border-bottom:1px solid var(--border-hover);padding:13px 9px;min-width:108px;overflow-wrap:anywhere}
+#ridePanel th{position:sticky;left:0;background:var(--bg-card);color:var(--text-secondary)}
+#ridePanel tr:first-child td{font-weight:700;color:var(--orange)}
+#rideReview :is(textarea,select){display:block;width:100%;background:var(--bg-input);color:var(--text-primary);padding:14px;border-radius:12px;margin:8px 0 16px;border:1px solid var(--border-hover);font:inherit}
+html[data-theme=light]{color-scheme:light;--bg:#f5f7fb;--bg-base:#f5f7fb;--bg-card:#fff;--bg-card-hover:#f9fafc;--bg-input:#edf2f8;--panel:#fff;--surface:#fff;--surface2:#edf2f8;--text-primary:#152139;--text:#152139;--text-secondary:#45556a;--text-muted:#506179;--muted:#45556a;--input:#f5f7fb;--orange:#b54700;--green:#087249;--red:#b71d32;--line:#dce3ee;--border:#dce3ee;--border-hover:#bcc9d8}
+html[data-theme=light] body{background:#f5f7fb!important;color:#152139}
+html[data-theme=light] :is(.navbar,.account-card,.vehicle-card,.vehicle-card-body,.vehicle-filter-panel,.vehicle-filter-group,.vehicle-filter-option,.vehicle-search-wrap,.vehicle-discovery-bar,.vehicle-sort-wrap,.vehicle-detail-content,.vehicle-detail-price-card,.vehicle-spec-section,.vehicle-detail-how,.form-card,.my-booking-card,.help-card,.process-card,.modal-card,.mobile-menu-drawer,.mobile-sheet,.home-service-card,.home-services-section,.auth-tabs,.signed-in-panel,.phone-wrap,footer,.mobile-menu-button,.mobile-menu-close,.booking-detail-btn,.refresh-btn,.vehicle-price-item,.vehicle-details-btn,.home-secondary-cta,.stat-chip,.vehicle-meta-pill,input,select,textarea){background:#fff!important;color:#18283f!important;border-color:#d5deea!important;box-shadow:0 4px 18px #10244908!important}
+html[data-theme=light] :is(.vehicle-filter-option.is-active,.vehicle-price-primary,.vehicle-filter-option:hover){background:#fff3e9!important;border-color:#df732b!important}
+html[data-theme=light] :is(.navbar,.vehicle-card-body,.vehicle-filter-panel,.form-card,.modal-card,.process-card,.help-card,.mobile-menu-drawer,.account-card,.home-service-card,.vehicle-detail-content) :is(h1,h2,h3,h4,p,label,strong,small,.card-name,.filter-option-copy,.vehicle-price-label,.vehicle-price-unit,.vehicle-card-id,.logo,.field-help,.security-note,.mobile-menu-links a){color:#243752!important}
+html[data-theme=light] :is(.hero-heading-row,.home-section-heading,.hero-v3-copy,.vehicle-spec-heading) :is(h1,h2,p),html[data-theme=light] .section-title{color:#17243b!important}
+html[data-theme=light] :is(.btn-primary,.primary-link,.submit-button,.home-primary-cta,.auth-tab.active){background:#b64500!important;color:white!important}
+html[data-theme=light] .mobile-menu-button span{background:#18283f}
+html[data-theme=light] :is(.field-error,.auth-error){color:#a22020}
+html[data-theme=light] .auth-error.success{color:#106139}
+@media(max-width:420px){.navbar .ride-theme{width:36px;min-height:36px;margin-right:4px}.navbar .logo{font-size:1.12rem}.ride-bar small{width:100%}}

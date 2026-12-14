@@ -330,7 +330,7 @@ function filteredVehicles() {
       vehicleFuelFilter === "ALL" ||
       normalizedFuelType(bike) === vehicleFuelFilter;
 
-    return categoryMatches && fuelMatches && vehicleMatchesSearch(bike);
+    return rides.matches(bike.id) && categoryMatches && fuelMatches && vehicleMatchesSearch(bike);
   });
 }
 
@@ -694,6 +694,7 @@ function chooseMobileSort(value) {
 }
 
 function resetAllVehicleDiscovery() {
+  rides.reset();
   vehicleCategoryFilter = "ALL";
   vehicleFuelFilter = "ALL";
   vehicleSearchQuery = "";
@@ -726,6 +727,7 @@ function renderBikes() {
 
   updateVehicleFilterCounts();
   updateVehicleFilterUi();
+  rides.sync();
   const visibleBikes = sortedVehicles(filteredVehicles());
   renderVehicleStats(visibleBikes);
   container.innerHTML = "";
@@ -854,6 +856,11 @@ function renderBikes() {
         </p>
 
         ${priceHtml}
+        <div class="ride-tools">
+          <button type="button" class="ride-btn" data-ride="${Number(bike.id)}" data-action="save">♡ Save</button>
+          <button type="button" class="ride-btn" data-ride="${Number(bike.id)}" data-action="compare">+ Compare</button>
+          <button type="button" class="ride-btn" data-ride="${Number(bike.id)}" data-action="reviews">Reviews</button>
+        </div>
 
         <div class="vehicle-card-actions">
           <a
@@ -879,6 +886,7 @@ function renderBikes() {
     }
     container.appendChild(card);
   });
+  rides.update();
 }
 
 
@@ -923,6 +931,7 @@ async function loadBikes({ quiet = false } = {}) {
     bikes = await res.json();
     if (!Array.isArray(bikes)) bikes = [];
     renderBikes();
+    rides.refresh();
     maybeOpenBookingFromQuery();
   } catch (error) {
     console.error(error);
@@ -2357,6 +2366,7 @@ async function loadMyBookings() {
             </div>
 
             <p class="payment-note">${paymentNote(booking)}</p>
+            ${rides.actions(booking)}
             ${booking.status === "PENDING" ? `<button type="button" class="cancel-request" onclick="cancelRequest(${Number(booking.id)}, this)">Cancel request</button>` : ""}
             <button
               class="booking-detail-btn"

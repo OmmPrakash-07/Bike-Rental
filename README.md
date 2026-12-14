@@ -4,6 +4,14 @@ BikeRental is a full-stack portfolio project for hourly and daily motorcycle and
 
 [Browse vehicles](https://bike-rental-phi.vercel.app/vehicles.html) · [Customer account](https://bike-rental-phi.vercel.app/account.html) · [Admin login](https://bike-rental-phi.vercel.app/login.html) · [Catalog API](https://bike-rental-backend-ew5g.onrender.com/api/bikes) · [Health check](https://bike-rental-backend-ew5g.onrender.com/api/health)
 
+## Customer tools
+
+- Save favourites on the current browser and use **Saved** to filter the fleet. Select up to three rides and open **Compare** to see rates, fuel, year, rider scores and availability.
+- Use the sun or moon in the customer navigation to switch themes. The preference stays on this device.
+- In **My Bookings**, download a one-page PDF summary. Only payments recorded by the shop generate a payment receipt. Documents are generated locally after fetching the authenticated booking.
+- Owners can review a completed booking or a paid approved ride after its scheduled end in India. Each booking accepts one rating (1–5) and an optional public comment of up to 500 characters. Reviews are stored with the booking and removed if the booking is erased.
+- `GET /api/bookings/reviews` returns only the vehicle ID, rating and comment. `POST /api/bookings/{id}/review` requires the booking owner's customer token.
+
 ## Deployment update · 13 December 2026
 
 The frontend runs on **Vercel** and calls a **Dockerized Spring Boot API on Render**. **TiDB Cloud Starter** stores the application data and recovered photos. Railway was the migration source.

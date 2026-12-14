@@ -20,6 +20,8 @@
             .my-booking-card {min-width:0;overflow-wrap:anywhere}
         }
     </style>
+    <link rel="stylesheet" href="ride.css">
+    <script src="theme.js"></script>
 </head>
 
 <body>
@@ -294,6 +296,15 @@
                 <button id="refreshBikesButton" class="refresh-btn" type="button" onclick="refreshBikes()" aria-label="Refresh vehicle availability">↻ Refresh</button>
             </div>
 
+            <div class="ride-tools ride-bar">
+                <button type="button" class="ride-btn" id="savedOnly" aria-pressed="false">♡ Saved (0)</button>
+                <button type="button" class="ride-btn" id="compareNow" disabled>Compare (0/3)</button>
+                <small>Saved on this device</small>
+            </div>
+            <dialog id="rideDialog" aria-labelledby="rideTitle">
+                <header><h2 id="rideTitle"></h2><button type="button" id="rideClose" class="ride-btn" aria-label="Close">✕</button></header>
+                <div id="ridePanel"></div>
+            </dialog>
             <div id="bikeContainer" class="grid" aria-live="polite"></div>
         </section>
 
@@ -711,6 +722,8 @@
     </footer>
 
     <script src="config.js"></script>
+    <script src="ride.js"></script>
+    <script src="receipt.js"></script>
     <script src="user.js"></script>
 </body>
 
