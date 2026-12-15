@@ -736,6 +736,7 @@ function renderBikes() {
   rides.sync();
   const visibleBikes = sortedVehicles(filteredVehicles());
   renderVehicleStats(visibleBikes);
+  rideHelper.refresh();
   container.innerHTML = "";
 
   if (!bikes.length) {
@@ -942,11 +943,13 @@ async function loadBikes({ quiet = false } = {}) {
     if (!res.ok) throw new Error(await errorMessage(res));
     bikes = await res.json();
     if (!Array.isArray(bikes)) bikes = [];
+    rideHelper.ready(true);
     renderBikes();
     rides.refresh();
     maybeOpenBookingFromQuery();
   } catch (error) {
     console.error(error);
+    rideHelper.ready(false);
     const stats = document.getElementById("vehicleStats");
     if (stats) stats.innerHTML = "";
     container.innerHTML = `<div class="empty-state error-state"><strong>Could not load vehicles.</strong><small>${escapeHtml(error.message)}</small><button class="retry-btn" type="button" onclick="refreshBikes()">Try Again</button></div>`;
