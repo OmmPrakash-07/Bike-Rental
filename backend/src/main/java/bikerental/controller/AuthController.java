@@ -25,6 +25,7 @@ public class AuthController {
     @Value("${app.admin.password:}")
     private String adminPassword;
 
+    private final AuthLimits limits = new AuthLimits();
     private final JwtTokenService tokenService;
 
     public AuthController(JwtTokenService tokenService) {
@@ -41,6 +42,7 @@ public class AuthController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username and password are required");
         }
 
+        limits.check("admin", admin.getUsername(), 12);
         boolean usernameMatches = secureEquals(adminUsername, admin.getUsername());
         boolean passwordMatches = secureEquals(adminPassword, admin.getPassword());
 
@@ -62,3 +64,4 @@ public class AuthController {
                 actual.getBytes(StandardCharsets.UTF_8));
     }
 }
+

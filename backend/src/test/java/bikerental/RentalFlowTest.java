@@ -191,4 +191,25 @@ class RentalFlowTest {
         notices.dispatch(); notices.dispatch();
         verify(mail,times(1)).sendRide(any(),argThat(x->x.getId().equals(bookingId)),eq(true));
     }
+
+    @Test void throttleExpiresAndSeparatesActions() {
+        var now = new java.util.concurrent.atomic.AtomicLong();
+        var limits = new bikerental.controller.AuthLimits(now::get);
+        limits.check("login"," Test@example.com ",1);
+        var failure = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+            () -> limits.check("login","test@example.com",1));
+        assertEquals(429, failure.getStatusCode().value());
+        limits.check("send","test@example.com",1);
+        limits.check("login","other@example.com",1);
+        now.set(java.util.concurrent.TimeUnit.MINUTES.toNanos(1));
+        limits.check("login","test@example.com",1);
+    }
+
+    @Test void rateLimitsUnknownAccountsWithoutSendingMail() throws Exception {
+        for (int i=0; i<5; i++)
+            api("POST","user-auth/forgot-password",null,Map.of("email","rate@example.com"),i<4?200:429);
+        for (int i=0; i<13; i++)
+            api("POST","auth/login",null,Map.of("username","other-fixture","password","invalid"),i<12?401:429);
+        verifyNoInteractions(mail);
+    }
 }

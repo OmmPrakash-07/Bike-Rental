@@ -63,12 +63,21 @@ public class SecurityConfig {
                 .build();
         return token -> {
             var jwt = decoder.decode(token);
-            if ("user".equals(jwt.getClaimAsString("scope"))) {
-                Number version = jwt.getClaim("sv");
-                var account = accounts.findById(Long.valueOf(jwt.getSubject())).orElse(null);
-                if (account == null || !account.isActive() || !account.isEmailVerified()
-                        || account.getSessionVersion() != (version == null ? 0L : version.longValue()))
+            String scope = jwt.getClaimAsString("scope");
+            String subject = jwt.getSubject();
+            if (!"bike-rental-backend".equals(jwt.getClaimAsString("iss"))
+                    || jwt.getExpiresAt() == null || jwt.getIssuedAt() == null
+                    || !jwt.getExpiresAt().isAfter(jwt.getIssuedAt())
+                    || jwt.getIssuedAt().isAfter(java.time.Instant.now().plusSeconds(60)))
+                throw new org.springframework.security.oauth2.jwt.BadJwtException("Invalid token");
+            if ("user".equals(scope)) {
+                Object version = jwt.getClaim("sv");
+                if (!(version instanceof Number number) || subject == null
+                        || !subject.matches("[1-9][0-9]{0,17}")
+                        || !accounts.activeSessionVersion(Long.valueOf(subject)).filter(v -> v == number.longValue()).isPresent())
                     throw new org.springframework.security.oauth2.jwt.BadJwtException("Session expired");
+            } else if (!"admin".equals(scope) || !"admin".equals(subject)) {
+                throw new org.springframework.security.oauth2.jwt.BadJwtException("Invalid role");
             }
             return jwt;
         };

@@ -16,4 +16,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM users WHERE LOWER(email) = LOWER(?1) FOR UPDATE", nativeQuery = true)
     Optional<UserAccount> findLockedByEmailIgnoreCase(String email);
+
+    @org.springframework.data.jpa.repository.Query(
+        "select coalesce(u.sessionVersion, 0) from UserAccount u where u.id = ?1 and u.active = true and u.emailVerified = true")
+    Optional<Long> activeSessionVersion(Long id);
 }
