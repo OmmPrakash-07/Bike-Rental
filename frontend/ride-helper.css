@@ -1,0 +1,22 @@
+#rideHelper{--panel:#131c2c;--ink:#f6f8ff;--soft:#bac6da;--line:#39455b;--field:#0c1321;--accent:#ffab63;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:18px;margin:18px 0;min-width:0;font-size:16px;text-align:left}
+html[data-theme=light] #rideHelper{--panel:white;--ink:#152038;--soft:#46556c;--line:#cbd5e1;--field:#f6f8fb;--accent:#9b4000}
+#rideHelper summary{cursor:pointer;color:var(--ink);font-weight:700;padding:16px 20px;line-height:1.5}
+#rideHelper>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none}
+#rideHelper>summary::-webkit-details-marker{display:none}
+#rideHelper summary span{font-size:21px;color:var(--accent)}
+#rideHelper[open]>summary span{transform:rotate(45deg)}
+#rideHelper .helper-body{padding:0 20px 14px}
+#rideHelper p{font-size:14px;line-height:1.6;color:var(--soft);margin:0 0 12px}
+#rideHelper form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:12px 0 18px}
+#rideHelper label{display:grid;flex:1 1 130px;gap:7px;color:var(--soft);font-size:14px;min-width:0}
+#rideHelper [hidden]{display:none}
+#rideHelper :is(input,select,button){box-sizing:border-box;min-width:0;width:100%;margin:0;padding:10px 12px;border-radius:10px;min-height:46px;border:1px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:16px}
+#rideHelper button{width:auto;background:#ff8a30;color:#201203;cursor:pointer;font-weight:bold;padding-inline:22px}
+#rideHelper .ride-help{border-top:1px solid var(--line)}
+#rideHelper .ride-help summary{padding:14px 0 6px;color:var(--accent);font-size:15px}
+#rideQuestion input{flex:1 1 220px}
+#rideHelper a{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:14px 0;color:var(--ink);text-decoration:none;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#rideHelper a strong{color:var(--accent)}
+#rideHelper :is(summary,a,button,input,select):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#rideHelper a:hover{text-decoration:underline}
+@media(max-width:620px){#rideHelper form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#rideHelper label:first-child,#rideHelper #planTime,#rideHelper button,#rideHelper #rideQuestion input{grid-column:1/-1;width:100%}}

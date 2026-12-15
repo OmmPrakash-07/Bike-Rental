@@ -30,6 +30,7 @@
     </style>
     <link rel="stylesheet" href="ride.css">
     <script src="theme.js"></script>
+    <link rel="stylesheet" href="ride-helper.css">
 </head>
 
 <body>
@@ -143,6 +144,29 @@
                         Booking ID.</p>
                 </div>
             </div>
+
+            <details id="rideHelper">
+                <summary>Find a ride within your budget <span aria-hidden="true">＋</span></summary>
+                <div class="helper-body">
+                    <p>Use the filters below to narrow your choices. See up to three lowest estimates.</p>
+                    <form id="ridePlan">
+                        <label>Total budget (₹)<input name="budget" type="number" min="1" max="10000000" placeholder="e.g. 800" required></label>
+                        <label>Rent by<select name="unit"><option value="day">Days</option><option value="hour">Hours</option></select></label>
+                        <label>Duration<input name="duration" type="number" required value="1" min="1" max="30"></label>
+                        <label hidden id="planTime">Pickup (IST)<select name="pickup"></select></label>
+                        <button type="submit">Find rides</button>
+                    </form>
+                    <div id="rideMatches" aria-live="polite"></div>
+                    <details class="ride-help">
+                        <summary>Ask about booking, payment or cancellation</summary>
+                        <form id="rideQuestion">
+                            <input name="question" maxlength="180" required aria-label="Booking question" placeholder="How do I cancel a booking?" autocomplete="off">
+                            <button type="submit">Ask</button>
+                        </form>
+                        <p id="rideAnswer" role="status"></p>
+                    </details>
+                </div>
+            </details>
 
             <div class="vehicle-filter-panel" aria-label="Vehicle filters">
                 <div class="vehicle-filter-heading">
@@ -738,6 +762,7 @@
     <script src="config.js"></script>
     <script src="ride.js"></script>
     <script src="receipt.js"></script>
+    <script src="ride-helper.js"></script>
     <script src="user.js"></script>
 </body>
 
