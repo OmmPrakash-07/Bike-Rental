@@ -26,6 +26,12 @@ function escapeHtml(value = "") {
     .replaceAll("'", "&#039;");
 }
 
+function cardImage(url) {
+  // Only transform standard, versioned Cloudinary public uploads.
+  return url.replace(/^(https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/)(?=v\d+\/)/,
+    "$1f_auto,q_auto,c_limit,w_840/");
+}
+
 function imageSrc(imageUrl) {
   if (!imageUrl) return "";
   if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
@@ -780,8 +786,8 @@ function renderBikes() {
           <div class="card-image-wrap">
             ${availabilityBadge}
             <span class="vehicle-card-image-accent" aria-hidden="true"></span>
-            <img loading="lazy"
-                 src="${escapeHtml(imageSrc(bike.imageUrl))}"
+            <img loading="lazy" decoding="async"
+                 src="${escapeHtml(cardImage(imageSrc(bike.imageUrl)))}"
                  alt="${escapeHtml(displayName)}">
             <span class="vehicle-card-image-cta">View ride →</span>
           </div>
@@ -879,10 +885,16 @@ function renderBikes() {
 
     const img = card.querySelector("img");
     if (img) {
-      img.addEventListener("error", () => {
+      const original = imageSrc(bike.imageUrl);
+      function showPlaceholder() {
         const wrap = img.closest(".card-image-wrap");
         if (wrap) wrap.innerHTML = `<div class="image-placeholder">🏍️</div>`;
-      }, { once: true });
+      }
+      img.addEventListener("error", () => {
+        if (cardImage(original) === original) return showPlaceholder();
+        img.addEventListener("error", showPlaceholder, {once:true});
+        img.src = original;
+      }, {once:true});
     }
     container.appendChild(card);
   });

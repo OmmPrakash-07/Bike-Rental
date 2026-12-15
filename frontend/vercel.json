@@ -1,9 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "headers": [
     {
-      "source": "/",
-      "destination": "/user.html"
+      "source": "/(.*)",
+      "headers": [
+        {"key":"X-Content-Type-Options","value":"nosniff"},
+        {"key":"Referrer-Policy","value":"strict-origin-when-cross-origin"},
+        {"key":"Permissions-Policy","value":"microphone=(), camera=(), geolocation=()"},
+        {"key":"Content-Security-Policy","value":"object-src 'none'; base-uri 'self'; frame-ancestors 'self'"}
+      ]
     }
   ]
 }
