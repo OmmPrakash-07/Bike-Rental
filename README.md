@@ -4,13 +4,21 @@ BikeRental is a full-stack portfolio project for hourly and daily motorcycle and
 
 [Browse vehicles](https://bike-rental-phi.vercel.app/vehicles.html) · [Customer account](https://bike-rental-phi.vercel.app/account.html) · [Admin login](https://bike-rental-phi.vercel.app/login.html) · [Catalog API](https://bike-rental-backend-ew5g.onrender.com/api/bikes) · [Health check](https://bike-rental-backend-ew5g.onrender.com/api/health)
 
+![BikeRental homepage](docs/screenshots/homepage.jpg)
+
+## Try the demo
+
+Open the [fleet](https://bike-rental-phi.vercel.app/vehicles.html), filter by fuel and compare up to three rides. Sign in to request a pickup. A pending request reserves that time until cancellation or a decision by the shop. Payment takes place at pickup. The contact details are examples.
+
+![Motorcycles with hourly and daily rates](docs/screenshots/fleet.jpg)
+
 ## Rental operations
 
 - **My Bookings** opens from the help card. Apply one coupon in the booking form before submitting. The server recalculates the total and validates the code on the request date in Asia/Kolkata.
 - **Admin → Coupons** creates or updates reusable percentage codes (1–99%, valid through the selected date in India). No discount is active by default. Disable codes to stop new redemptions.
 - **Admin → Vehicle maintenance** pauses new requests until an administrator finishes maintenance. Active or future pending and approved reservations block the change.
 - **Download payments** exports an Excel workbook for the selected pickup period, including collected amounts and discounts. The report excludes unpaid bookings.
-- Only requests created after this release qualify for email notifications. Approval queues confirmation for an active verified account. A reminder is scheduled in the two hours before pickup if confirmation went out earlier. No historical email backfill.
+- Only requests created after the notification feature launched qualify for email notifications. Approval queues confirmation for an active verified account. A reminder is scheduled in the two hours before pickup if confirmation went out earlier. No historical email backfill.
 - The scheduler checks every minute while the API is running. A sleeping service can delay or miss notices. Check booking notice stages FAILED and SENDING before any manual retry, since a provider timeout may follow successful delivery.
 
 ## Customer tools
@@ -21,7 +29,7 @@ BikeRental is a full-stack portfolio project for hourly and daily motorcycle and
 - Owners can review a completed booking or a paid approved ride after its scheduled end in India. Each booking accepts one rating (1–5) and an optional public comment of up to 500 characters. Reviews are stored with the booking and removed if the booking is erased.
 - `GET /api/bookings/reviews` returns only the vehicle ID, rating and comment. `POST /api/bookings/{id}/review` requires the booking owner's customer token.
 
-## Deployment update · 13 December 2026
+## Deployment and recovery history
 
 The frontend runs on **Vercel** and calls a **Dockerized Spring Boot API on Render**. **TiDB Cloud Starter** stores the application data and recovered photos. Railway was the migration source.
 
@@ -38,7 +46,7 @@ flowchart TD
     C -->|MySQL over TLS| D[TiDB Cloud · Singapore]
     D --> E[Accounts, vehicles and bookings]
     D --> F[Recovered vehicle photos]
-    C -->|Email verification| G[Brevo]
+    C -->|Verification, recovery and booking notices| G[Brevo]
     C -->|New admin uploads| H[Cloudinary]
     C -->|Optional specification lookup| I[Gemini]
 ```
@@ -50,6 +58,49 @@ flowchart TD
 | Authentication | Spring Security, JWT, BCrypt and email OTP verification |
 | Database | MySQL locally and MySQL-compatible TiDB Cloud in production |
 | Build and hosting | Maven Wrapper, multi-stage Docker build, Render and Vercel |
+
+### Core data model
+
+The diagram shows application relationships and selected Java fields. A booking keeps the agreed price and any discount even if the catalog changes.
+
+```mermaid
+erDiagram
+    UserAccount ||--o{ Booking : requests
+    Bike ||--o{ Booking : reserves
+    Coupon o|--o{ Booking : discounts
+    UserAccount {
+        Long id PK
+        String email
+        Boolean emailVerified
+        Long sessionVersion
+    }
+    Booking {
+        Long id PK
+        Long userId
+        Long bikeId
+        String status
+        LocalDateTime startDateTime
+        LocalDateTime endDateTime
+        String couponCode
+        Double discountAmount
+        double totalAmount
+        LocalDateTime paidAt
+        Integer rideRating
+    }
+    Bike {
+        Long id PK
+        String name
+        double pricePerDay
+        Double pricePerHour
+        Boolean maintenance
+    }
+    Coupon {
+        String code PK
+        Integer percentOff
+        LocalDate expiresOn
+        boolean enabled
+    }
+```
 
 ### Customer and admin workflows
 
@@ -224,21 +275,13 @@ PUT  /api/bookings/{id}/paid    (admin, approved pickup only)
 Customer booking routes use authenticated ownership.
 
 
-## UI screenshots
+## Automated checks
 
-These screenshots show earlier development builds. The current catalog and availability may differ.
+[Rental checks](.github/workflows/checks.yml) runs on pushes to main and the phase3-web-check branch, pull requests to main and manual runs. It checks JavaScript syntax and runs the Spring integration suite. Chrome exercises both roles at 375 and 1366 pixels against temporary accounts. Main also checks the public deployment. [See the nine passing tests and smoke check](https://github.com/OmmPrakash-07/Bike-Rental/actions/runs/49643094630).
 
-### Homepage
+[Public site health](.github/workflows/uptime.yml) runs hourly at minute 23 UTC and on manual dispatch. It checks two pages, the API health endpoint and a nonempty catalog with vehicle IDs. A failure appears in [Actions](https://github.com/OmmPrakash-07/Bike-Rental/actions). These checks do not measure email delivery or authenticated production sessions.
 
-<img width="2534" height="1462" alt="BikeRental homepage with long-ride offers" src="https://github.com/user-attachments/assets/338bcd78-c36b-47d9-a2f3-bd99f7cc048f" />
-
-### Vehicle filters and listings
-
-<img width="2530" height="1462" alt="Catalog with fuel and vehicle filters" src="https://github.com/user-attachments/assets/a50cfed4-b083-4bfc-8ee5-e5d0cb206888" />
-
-### Vehicle details
-
-<img width="2536" height="1464" alt="Vehicle details and rental prices" src="https://github.com/user-attachments/assets/c0078008-3942-43fd-a13f-64b96cab6cc6" />
+The API limits login and OTP requests per identifier and action in one-minute windows. Counters reset on restart and apply per server instance. Password reset invalidates existing customer sessions through a stored session version.
 
 ## Testing and remaining work
 
@@ -252,7 +295,8 @@ Run `sh mvnw test` or `.\mvnw.cmd test` from `backend` with a separate test data
 - [x] Confirm a successful TiDB snapshot dated 13 December 2026 at 18:00 UTC. This snapshot predates the new payment and session fields.
 - [x] Test overlapping and adjacent bookings, overnight billing and customer isolation using test accounts.
 - [x] Test pending cancellation, slot reuse, payment recording, password reset and session revocation.
-- [ ] Restore a current TiDB backup to an isolated target and verify it before relying on it.
+- [x] Compare an isolated restore with the pre-cleanup database using record counts and a booking checksum.
+- [ ] Repeat the restore drill after material schema changes.
 
 ### Recovery checklist
 
