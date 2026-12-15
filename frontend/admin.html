@@ -437,6 +437,10 @@
 
 </style>
 <style>
+#fleetAnalysis {line-height:1.55;overflow-wrap:anywhere}
+#fleetAnalysis h3 {font-size:1.05rem;margin:22px 0 8px;color:#ffb164}
+#fleetAnalysis p {margin:8px 0;color:#eef4ff}
+#fleetAnalysis small {display:block;font-size:.9rem}
 .insights {padding:clamp(14px,3vw,26px);border:1px solid #303847;background:#111927;border-radius:20px;margin:20px 0;color:#f3f6ff}
 .insights-head,.insight-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .insights-head h2 {font-size:1.25rem;margin:0}
@@ -608,6 +612,11 @@
         </div>
         <div id="insightsBody" aria-live="polite">Loading bookings…</div>
     </section>
+
+    <details class="insights" id="planningPanel">
+        <summary style="cursor:pointer;font-weight:700">Fleet planning and review sentiment</summary>
+        <div id="fleetAnalysis" aria-live="polite">Waiting for vehicles and bookings…</div>
+    </details>
 
     <section class="insights operations" aria-label="Rental operations">
         <button class="secondary-btn compact-btn" type="button" onclick="exportRevenue()">Download payments (.xlsx)</button>
@@ -1372,6 +1381,7 @@
 <script src="config.js"></script>
 <script src="revenue.js"></script>
 <script src="operations.js"></script>
+<script src="fleet-analysis.js"></script>
 <script src="script.js"></script>
 
 </body>

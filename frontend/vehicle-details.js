@@ -698,6 +698,7 @@ function renderDetailBike(bike) {
   const vehicleName = String(bike.name || "Vehicle").trim();
 
   titleElement.textContent = vehicleName;
+  document.getElementById("vehicleDetailSubtitle").textContent = rideSummary(bike);
   titleElement.classList.remove(
     "vehicle-title-long",
     "vehicle-title-very-long"

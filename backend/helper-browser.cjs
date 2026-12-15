@@ -10,6 +10,7 @@ const path=require('node:path'),assert=require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',route=>{
    const url=new URL(route.request().url());
+   if(url.pathname==='/api/bikes/2')return route.fulfill({json:{id:2,name:'City Two',type:'Scooty',fuelType:'ELECTRIC',pricePerHour:50,pricePerDay:400,available:true}});
    if(url.pathname==='/api/bikes')return route.fulfill({json:[
      {id:1,name:'Road One',available:true,type:'Bike',fuelType:'PETROL',pricePerHour:100,pricePerDay:600},
      {id:2,name:'City Two',available:true,type:'Scooty',fuelType:'ELECTRIC',pricePerHour:50,pricePerDay:400}]});
@@ -36,6 +37,9 @@ const path=require('node:path'),assert=require('node:assert/strict');
   await page.click('#rideQuestion button');
   assert.match(await page.innerText('#rideAnswer'),/pending/);
   assert.ok(await page.locator('#rideHelper').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.goto('http://localhost/vehicle.html?id=2');
+  await page.waitForSelector('#vehicleDetailContent:not([hidden])');
+  assert.match(await page.innerText('#vehicleDetailSubtitle'),/electric scooter/);
   assert.deepEqual(errors,[]);
   console.log('Ride finder passed at',width);
   await page.close();
