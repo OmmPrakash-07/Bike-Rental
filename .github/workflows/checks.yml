@@ -12,13 +12,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - run: find frontend -name '*.js' -type f -print0 | xargs -0 -n1 node --check
+      - run: npm install --prefix backend --no-save --ignore-scripts playwright-core@1.56.1
       - run: mvn -B -ntp -f backend/pom.xml test -Dtest=RentalFlowTest
+        env:
+          RENTAL_BROWSER_TEST: 'true'
   smoke:
     if: github.ref == 'refs/heads/main'
     needs: test

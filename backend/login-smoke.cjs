@@ -1,0 +1,60 @@
+// Run from RentalFlowTest against its random local port and disposable H2 database.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const root = path.resolve('../frontend');
+const origin = 'http://localhost:' + Number(process.argv[2]);
+
+async function exercise(browser, width, admin) {
+  const context = await browser.newContext({viewport:{width,height:820}});
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    // Serve repository assets on the test origin. Never contact production.
+    await context.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname.startsWith('/api/')) return route.continue();
+      if (url.pathname === '/config.js') return route.fulfill({
+        contentType:'application/javascript',body:'window.BIKE_RENTAL_CONFIG={API_BASE_URL:location.origin};'
+      });
+      const file = path.resolve(root,'.'+url.pathname);
+      if (!file.startsWith(root+path.sep) || !require('node:fs').existsSync(file)) return route.abort();
+      return route.fulfill({path:file});
+    });
+    await page.goto(origin+(admin?'/login.html':'/account.html'),{waitUntil:'domcontentloaded'});
+    const login = admin?'/api/auth/login':'/api/user-auth/login';
+    const password = admin?'#password':'#loginPassword';
+    const button = admin?'#loginButton':'#userLoginButton';
+    const response = endpoint => page.waitForResponse(r=>new URL(r.url()).pathname===endpoint);
+    await page.fill(admin?'#username':'#loginEmail',admin?'fixture':'rider@example.com');
+    await page.fill(password,'Incorrect123');
+    const denied = response(login);
+    await page.click(button);
+    assert.equal((await denied).status(),401);
+    await page.waitForSelector(admin?'#loginError':'#authError');
+    await page.fill(password,admin?'fixture-only':'Fixture12345');
+    const success = response(login);
+    const privateData = response(admin?'/api/bookings':'/api/users/me');
+    await page.click(button);
+    assert.equal((await success).status(),200);
+    await page.waitForURL(origin+(admin?'/admin.html':'/vehicles.html'));
+    assert.equal((await privateData).status(),200);
+    if (admin) {
+      await page.locator('.logout-btn').evaluate(button=>button.click());
+      await page.waitForURL('**/account.html?mode=admin');
+    } else {
+      await page.goto(origin+'/account.html');
+      await page.click('#accountLogoutButton');
+      await page.waitForSelector('#loginEmail');
+    }
+    assert.equal(await page.evaluate(()=>localStorage.getItem('bikeRentalAdminToken') || localStorage.getItem('bikeRentalUserToken')),null);
+    console.log('Login and logout passed',width,admin?'admin':'customer');
+  } finally { await context.close(); }
+}
+(async()=>{
+  const browser=await chromium.launch({channel:'chrome',headless:true});
+  try {
+    for(const width of [1366,375]) for(const admin of [false,true]) await exercise(browser,width,admin);
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

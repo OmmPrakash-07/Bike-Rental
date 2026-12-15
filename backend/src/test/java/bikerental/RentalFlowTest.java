@@ -212,4 +212,17 @@ class RentalFlowTest {
             api("POST","auth/login",null,Map.of("username","other-fixture","password","invalid"),i<12?401:429);
         verifyNoInteractions(mail);
     }
+
+    @Test
+    @org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(named="RENTAL_BROWSER_TEST",matches="true")
+    void browserSignIn() throws Exception {
+        String rider = customer("Rider","9000000091");
+        api("GET","bookings",rider,null,403);
+        api("GET","users/me",admin(),null,403);
+        var test = new ProcessBuilder("node","login-smoke.cjs",Integer.toString(port)).inheritIO().start();
+        try {
+            assertTrue(test.waitFor(100,java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(0,test.exitValue());
+        } finally { test.destroyForcibly(); }
+    }
 }

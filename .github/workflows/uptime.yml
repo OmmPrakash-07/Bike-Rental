@@ -1,0 +1,29 @@
+name: Public site health
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [phase3-web-check, main]
+    paths: ['.github/workflows/uptime.yml']
+permissions: {}
+concurrency:
+  group: rental-health
+  cancel-in-progress: false
+jobs:
+  availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Homepage and vehicle list
+        run: |
+          set -eo pipefail
+          curl -fsSL --retry 2 --max-time 30 https://bike-rental-phi.vercel.app/ | grep -i 'BikeRental' > /dev/null
+          curl -fsSL --retry 2 --max-time 30 https://bike-rental-phi.vercel.app/vehicles.html | grep 'user.js' > /dev/null
+      - name: API health and nonempty inventory
+        if: always()
+        run: |
+          set -eo pipefail
+          api=https://bike-rental-backend-ew5g.onrender.com/api
+          curl -fsS --retry 1 --retry-all-errors --max-time 150 "$api/health" > /dev/null
+          curl -fsS --retry 1 --max-time 30 "$api/bikes" | jq -e 'type=="array" and length>0 and all(.[]; .id != null)'
