@@ -39,7 +39,10 @@ public class AdminGuard {
         return a!=null && b!=null && MessageDigest.isEqual(bytes(a),bytes(b));
     }
     private AdminState locked() {
-        var s=em.find(AdminState.class,1L,LockModeType.PESSIMISTIC_WRITE);
+        // TiDB rejects Hibernate's FOR UPDATE OF <alias>. Retain the row lock.
+        var rows=em.createNativeQuery("SELECT * FROM rental_admin_security WHERE id = ?1 FOR UPDATE",AdminState.class)
+            .setParameter(1,1L).getResultList();
+        AdminState s=rows.isEmpty()?null:(AdminState)rows.get(0);
         if(s==null) { s=new AdminState(); em.persist(s); }
         return s;
     }
