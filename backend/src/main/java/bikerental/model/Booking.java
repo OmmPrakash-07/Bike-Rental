@@ -8,6 +8,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
 @Entity
+@jakarta.persistence.Table(name="booking",indexes={
+    @jakarta.persistence.Index(name="idx_rider_history",columnList="user_id,id"),
+    @jakarta.persistence.Index(name="idx_vehicle_window",columnList="bike_id,status"),
+    @jakarta.persistence.Index(name="idx_pending_deadline",columnList="status,pending_until")
+})
 @org.hibernate.annotations.DynamicUpdate
 public class Booking {
 

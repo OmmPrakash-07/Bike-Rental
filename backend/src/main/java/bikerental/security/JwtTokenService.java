@@ -37,8 +37,8 @@ public class JwtTokenService {
         return new AuthResponse(token, "Bearer", expiryHours * 3600, "USER", profile);
     }
 
-    public AuthResponse createAdminToken() {
-        String token = encodeToken("admin", "admin", null, "Administrator", 0L);
+    public AuthResponse createAdminToken(long generation) {
+        String token = encodeToken("admin", "admin", null, "Administrator", generation);
         return new AuthResponse(token, "Bearer", expiryHours * 3600, "ADMIN", null);
     }
 
@@ -52,6 +52,7 @@ public class JwtTokenService {
                 .claim("scope", scope)
                 .claim("name", name);
 
+        if (email == null) claims.claim("av", version);
         if (email != null) {
             claims.claim("email", email).claim("sv", version);
         }

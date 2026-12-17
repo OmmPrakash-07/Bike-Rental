@@ -56,7 +56,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey secretKey, bikerental.repository.UserAccountRepository accounts) {
+    public JwtDecoder jwtDecoder(SecretKey secretKey, bikerental.repository.UserAccountRepository accounts, bikerental.security.AdminGuard guard) {
         var decoder = NimbusJwtDecoder
                 .withSecretKey(secretKey)
                 .macAlgorithm(MacAlgorithm.HS256)
@@ -76,7 +76,7 @@ public class SecurityConfig {
                         || !subject.matches("[1-9][0-9]{0,17}")
                         || !accounts.activeSessionVersion(Long.valueOf(subject)).filter(v -> v == number.longValue()).isPresent())
                     throw new org.springframework.security.oauth2.jwt.BadJwtException("Session expired");
-            } else if (!"admin".equals(scope) || !"admin".equals(subject)) {
+            } else if (!"admin".equals(scope) || !"admin".equals(subject) || !guard.valid(jwt.getClaim("av"))) {
                 throw new org.springframework.security.oauth2.jwt.BadJwtException("Invalid role");
             }
             return jwt;
@@ -97,6 +97,8 @@ public class SecurityConfig {
                                 SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/access/admin/**").hasAuthority("SCOPE_admin")
+                        .requestMatchers("/api/access/revoke").authenticated()
 
                         .requestMatchers(HttpMethod.GET, "/api/bookings/calendar/*").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule").hasAuthority("SCOPE_user")
