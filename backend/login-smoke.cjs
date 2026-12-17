@@ -49,6 +49,24 @@ async function exercise(browser, width, admin) {
       assert.match(await page.innerText('dialog.trip-panel output'),/Estimate ₹[1-9]/);
       assert.equal(await page.inputValue('dialog.trip-panel input[name=amount]'),'0');
       await page.keyboard.press('Escape');
+      await page.locator('#business > summary').click();
+      await page.waitForSelector('#reportCards strong');
+      assert.equal(await page.locator('#reportTrend tbody tr').count(),6);
+      assert.ok(await page.locator('#business').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+      const metrics=await page.evaluate(()=>{
+        const b={paidAt:'2026-01-31',pickedUpAt:'2026-02-01',returnedAt:'2026-02-02',totalAmount:300,
+          lateFeeRupees:40,depositRupees:500,bikeName:'Test',bikeId:3};
+        const result=rentalReport('2026-02',[b,{status:'CANCELLED'}],[{day:'2026-02-01',cost:20.15}]);
+        return [result.months.at(-2).revenue,result.months.at(-1).profit,result.top[0].count,reportCsv([['=1']]).includes("'=1")];
+      });
+      assert.deepEqual(metrics,[30000,1985,1,true]);
+      for(const format of ['CSV','PDF']) {
+        const pending=page.waitForEvent('download');
+        await page.click('#report'+format);
+        const download=await pending;
+        assert.ok(download.suggestedFilename().endsWith('.'+format.toLowerCase()));
+        assert.equal(await download.failure(),null);
+      }
       await page.locator('#planningPanel summary').click();
       await page.waitForSelector('#fleetAnalysis h3');
       assert.match(await page.innerText('#fleetAnalysis'),/Review sentiment/);
