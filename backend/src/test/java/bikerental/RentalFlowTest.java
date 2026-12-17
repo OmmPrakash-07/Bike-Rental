@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
+    "spring.jpa.properties.hibernate.session_factory.statement_inspector=bikerental.RentalFlowTest$LockCheck",
     "app.notices.delay=3600000","app.pending.expiry=true",
     "spring.datasource.url=jdbc:h2:mem:rental;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,DATE",
     "spring.datasource.username=sa","spring.datasource.password=",
@@ -22,7 +23,14 @@ import static org.mockito.Mockito.*;
     "app.admin.username=fixture","app.admin.password=fixture-only",
     "app.jwt.secret=fixture-only-signing-key-0000000000000000000000","CLOUDINARY_URL=invalid-test-value"
 })
-class RentalFlowTest {
+public class RentalFlowTest {
+    public static class LockCheck implements org.hibernate.resource.jdbc.spi.StatementInspector {
+        public String inspect(String sql) {
+            if(sql.toLowerCase(Locale.ROOT).replaceAll("\\s+"," ").contains("for update of "))
+                throw new IllegalStateException("TiDB requires unqualified FOR UPDATE");
+            return sql;
+        }
+    }
     @org.springframework.beans.factory.annotation.Autowired bikerental.push.PushDelivery pushDelivery;
     @LocalServerPort int port;
     @MockitoBean EmailOtpService mail;

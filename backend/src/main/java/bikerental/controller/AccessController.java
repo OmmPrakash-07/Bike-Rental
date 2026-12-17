@@ -31,6 +31,10 @@ public class AccessController {
     @Transactional
     public void revoke(@AuthenticationPrincipal Jwt jwt) {
         if("admin".equals(jwt.getClaimAsString("scope"))) guard.revoke();
-        else em.find(UserAccount.class,Long.valueOf(jwt.getSubject()),LockModeType.PESSIMISTIC_WRITE).revokeSessions();
+        else {
+            UserAccount user=(UserAccount)em.createNativeQuery("SELECT * FROM users WHERE id = ?1 FOR UPDATE",UserAccount.class)
+                .setParameter(1,Long.valueOf(jwt.getSubject())).getSingleResult();
+            user.revokeSessions();
+        }
     }
 }

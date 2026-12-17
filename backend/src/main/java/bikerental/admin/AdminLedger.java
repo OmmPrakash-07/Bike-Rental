@@ -16,11 +16,12 @@ public class AdminLedger {
     @PersistenceContext private EntityManager em;
 
     private boolean restricted(Long id) {
-        if(em.find(UserAccount.class,id,LockModeType.PESSIMISTIC_WRITE)==null)
+        if(em.createNativeQuery("SELECT id FROM users WHERE id = ?1 FOR UPDATE")
+            .setParameter(1,id).getResultList().isEmpty())
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return em.createQuery("select a from AdminEntry a where a.customerId=:id order by a.id desc",AdminEntry.class)
-            .setParameter("id",id).setLockMode(LockModeType.PESSIMISTIC_WRITE).setMaxResults(1)
-            .getResultList().stream().anyMatch(a->"BLOCK".equals(a.getCategory()));
+        var latest=em.createNativeQuery("SELECT category FROM rental_admin_entries WHERE customer_id = ?1 ORDER BY id DESC LIMIT 1 FOR UPDATE")
+            .setParameter(1,id).getResultList();
+        return !latest.isEmpty() && "BLOCK".equals(latest.get(0));
     }
 
     public void checkRider(Long id) {

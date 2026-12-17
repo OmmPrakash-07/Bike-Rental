@@ -57,10 +57,15 @@ public class PushStore {
         for(var row:rows) result.append(row[0]).append('/').append(row[1]).append(',');
         return hash(result.toString());
     }
+    private PushDevice lockDevice(String fingerprint) {
+        var rows=db.createNativeQuery("SELECT * FROM rental_push_devices WHERE fingerprint = ?1 FOR UPDATE",PushDevice.class)
+                .setParameter(1,fingerprint).getResultList();
+        return rows.isEmpty()?null:(PushDevice)rows.get(0);
+    }
     @Transactional
     public boolean change(long owner,long version,String endpoint,String operation){
         String id=hash(endpoint);
-        var device=db.find(PushDevice.class,id,LockModeType.PESSIMISTIC_WRITE);
+        var device=lockDevice(id);
         if(device!=null && device.owner!=owner) {
             if(operation.equals("enable"))throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT);
             return false;
@@ -83,7 +88,7 @@ public class PushStore {
     public List<PushDevice> devices(){return db.createQuery("from PushDevice",PushDevice.class).getResultList();}
     @Transactional
     public void acknowledge(PushDevice d,String snapshot){
-        var current=db.find(PushDevice.class,d.fingerprint,LockModeType.PESSIMISTIC_WRITE);
+        var current=lockDevice(d.fingerprint);
         if(current==null || current.owner!=d.owner || !Objects.equals(current.revision,d.revision))return;
         if(snapshot==null)db.remove(current);
         else current.snapshot=snapshot;
