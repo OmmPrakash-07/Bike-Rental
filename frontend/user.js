@@ -333,7 +333,7 @@ function filteredVehicles() {
       vehicleFuelFilter === "ALL" ||
       normalizedFuelType(bike) === vehicleFuelFilter;
 
-    return rides.matches(bike.id) && categoryMatches && fuelMatches && vehicleMatchesSearch(bike);
+    return explore.matches(bike) && rides.matches(bike.id) && categoryMatches && fuelMatches && vehicleMatchesSearch(bike);
   });
 }
 
@@ -697,6 +697,7 @@ function chooseMobileSort(value) {
 }
 
 function resetAllVehicleDiscovery() {
+  explore.reset();
   rides.reset();
   vehicleCategoryFilter = "ALL";
   vehicleFuelFilter = "ALL";
@@ -732,6 +733,7 @@ function renderBikes() {
   updateVehicleFilterUi();
   rides.sync();
   const visibleBikes = sortedVehicles(filteredVehicles());
+  explore.shelf(visibleBikes);
   renderVehicleStats(visibleBikes);
   rideHelper.refresh();
   container.innerHTML = "";
@@ -861,6 +863,7 @@ function renderBikes() {
 
         ${priceHtml}
         <div class="ride-tools">
+          ${bike.imageUrl ? '<button type="button" class="ride-btn" data-photo="'+Number(bike.id)+'">Zoom</button>' : ''}
           <button type="button" class="ride-btn" data-ride="${Number(bike.id)}" data-action="save">♡ Save</button>
           <button type="button" class="ride-btn" data-ride="${Number(bike.id)}" data-action="compare">+ Compare</button>
           <button type="button" class="ride-btn" data-ride="${Number(bike.id)}" data-action="reviews">Reviews</button>

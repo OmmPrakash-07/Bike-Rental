@@ -47,9 +47,9 @@ const rides = (() => {
     if (!items.length) return dialog.close();
     const price = n=>Number(n)>0?'₹'+Number(n).toLocaleString('en-IN'):'—';
     const fields = [['Vehicle',b=>b.name],['Daily',b=>price(b.pricePerDay)],['Hourly',b=>price(b.pricePerHour)],
-      ['Type',b=>b.type],['Fuel',b=>b.fuelType],['Year',b=>b.modelYear],['Rating',b=>summary(b.id)],
+      ['2 days',b=>price(2*b.pricePerDay)],['3 days',b=>price(3*b.pricePerDay)],['Type',b=>b.type],['Fuel',b=>b.fuelType],['Year',b=>b.modelYear],['Rating',b=>summary(b.id)],
       ['Availability',b=>b.available?'Available':'Unavailable']];
-    open('Compare rides','<div class="ride-scroll"><table>'+fields.map(([label,get])=>
+    open('Compare rides','<p>Daily estimates exclude discounts, deposits and late fees.</p><div class="ride-scroll"><table>'+fields.map(([label,get])=>
       '<tr><th scope="row">'+label+'</th>'+items.map(b=>'<td>'+escapeHtml(get(b)||'—')+'</td>').join('')+'</tr>').join('')+
       '<tr><th>Selection</th>'+items.map(b=>'<td><button class="ride-btn" data-remove="'+b.id+'">Remove</button></td>').join('')+'</tr></table></div>'+
       (items.length===1?'<p>Close this panel and select another vehicle to compare.</p>':''));
@@ -104,7 +104,8 @@ const rides = (() => {
   }
   function actions(b) {
     const finished=b.status==='COMPLETED'||(b.status==='APPROVED'&&b.paidAt&&!b.pickedUpAt&&Date.parse(b.endDateTime+'+05:30')<=Date.now());
-    return '<div class="ride-tools">'+
+    return explore.timeline(b)+'<div class="ride-tools">'+
+      ((finished||['EXPIRED','CANCELLED','REJECTED'].includes(b.status))&&b.bikeId?'<button class="ride-btn" type="button" onclick="openBookingModal('+Number(b.bikeId)+')">Book again</button>':'')+
       (b.rideRating?'★ '+Number(b.rideRating)+'/5':finished&&b.bikeId?'<button class="ride-btn" onclick="rides.review('+Number(b.id)+')">Rate ride</button>':'')+
       '<button class="ride-btn" onclick="downloadBooking('+Number(b.id)+',this)">'+(b.paidAt?'Invoice PDF':'Booking PDF')+'</button></div>';
   }

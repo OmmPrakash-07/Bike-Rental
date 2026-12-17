@@ -49,7 +49,8 @@ async function exercise(browser, width, admin) {
       assert.match(await page.innerText('dialog.trip-panel output'),/Estimate ₹[1-9]/);
       assert.equal(await page.inputValue('dialog.trip-panel input[name=amount]'),'0');
       await page.keyboard.press('Escape');
-      await page.locator('#business > summary').click();
+      await page.locator('.desk-nav a[href="#business"]').click();
+      await page.waitForSelector('#business[open]');
       await page.waitForSelector('#reportCards strong');
       assert.equal(await page.locator('#reportTrend tbody tr').count(),6);
       assert.ok(await page.locator('#business').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
@@ -78,6 +79,26 @@ async function exercise(browser, width, admin) {
       assert.equal(await page.evaluate(()=>typeof calendarPanel.ontoggle),'function');
       assert.equal(await page.evaluate(()=>changeControls({status:'APPROVED'})),'');
       assert.match(await page.evaluate(()=>changeControls({status:'PENDING',id:1,date:localToday()})),/Save date/);
+      await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
+      await page.selectOption('.find-ride select','500');
+      await page.click('.find-ride button');
+      await page.waitForURL('**/vehicles.html?budget=500');
+      assert.equal(await page.inputValue('#dailyLimit'),'500');
+      assert.equal(await page.evaluate(()=>explore.matches({pricePerDay:600,available:true})),false);
+      await page.click('#clearLimits');
+      assert.equal(await page.inputValue('#dailyLimit'),'');
+      assert.match(await page.evaluate(()=>rides.actions({id:1,bikeId:2,status:'COMPLETED'})),/Book again/);
+      assert.match(await page.evaluate(()=>explore.timeline({status:'APPROVED'})),/aria-current="step"/);
+      await page.evaluate(()=>{
+        bikes=[1,2].map(id=>({id,name:'Test '+id,type:'Bike',pricePerDay:200,available:true,imageUrl:'/test.jpg'}));
+        renderBikes();
+        document.querySelector('[data-photo]').click();
+      });
+      await page.click('#photoZoom');
+      await page.waitForSelector('#ridePhoto.magnified');
+      await page.click('#photoNext');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#recentRides a');
       await page.goto(origin+'/account.html');
       await page.click('#accountLogoutButton');
       await page.waitForSelector('#loginEmail');

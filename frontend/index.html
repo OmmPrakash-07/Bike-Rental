@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="user.css">
     <link rel="stylesheet" href="ride.css">
     <script src="theme.js"></script>
+<link rel="stylesheet" href="discover.css">
 </head>
 
 <body>
@@ -122,11 +123,13 @@
                     <h1 id="homeHeroTitle">Pick your ride.<br><span>Own the road.</span></h1>
                     <p>Choose from bikes and scooties, compare Petrol or Electric options, and rent for a few hours or a few days with live availability.</p>
 
-                    <div class="home-hero-actions hero-v3-actions">
-                        <a class="home-primary-cta" href="vehicles.html">Browse Vehicles <span>→</span></a>
-                        <a class="home-secondary-cta" href="services.html">Explore Services</a>
-                    </div>
-
+                    <form class="find-ride" action="vehicles.html">
+                      <label>Daily budget<select name="budget"><option value="">Any price</option><option value="500">₹500</option><option value="1000">₹1,000</option><option value="1500">₹1,500</option><option value="2000">₹2,000</option></select></label>
+                      <button type="submit">Find a ride →</button>
+                      <a class="ride-btn" href="vehicles.html?ready=1">Available only</a>
+                    </form>
+                    <a class="ride-btn" href="vehicles.html">Browse all vehicles</a>
+                    <a class="ride-btn" href="vehicles.html#my-bookings">My bookings</a>
                     <div class="hero-v3-highlights" aria-label="Rental highlights">
                         <div>
                             <span class="hero-v3-icon">◉</span>
