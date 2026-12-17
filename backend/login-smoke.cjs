@@ -78,7 +78,7 @@ async function exercise(browser, width, admin) {
       assert.equal(await page.locator('#fleetAnalysis button').count(),0);
       assert.ok(await page.locator('#fleetAnalysis').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.locator('.logout-btn').evaluate(button=>button.click());
-      await page.waitForURL('**/account.html?mode=admin');
+      await page.waitForURL('**/account.html?mode=admin',{waitUntil:'domcontentloaded'});
     } else {
       assert.equal(await page.evaluate(()=>typeof calendarPanel.ontoggle),'function');
       assert.equal(await page.evaluate(()=>changeControls({status:'APPROVED'})),'');
