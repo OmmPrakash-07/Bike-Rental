@@ -41,6 +41,11 @@ async function exercise(browser, width, admin) {
     await page.waitForURL(origin+(admin?'/admin.html':'/vehicles.html'));
     assert.equal((await privateData).status(),200);
     if (admin) {
+      await page.locator('#planningPanel summary').click();
+      await page.waitForSelector('#fleetAnalysis h3');
+      assert.match(await page.innerText('#fleetAnalysis'),/Review sentiment/);
+      assert.equal(await page.locator('#fleetAnalysis button').count(),0);
+      assert.ok(await page.locator('#fleetAnalysis').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.locator('.logout-btn').evaluate(button=>button.click());
       await page.waitForURL('**/account.html?mode=admin');
     } else {

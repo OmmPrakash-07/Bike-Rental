@@ -1469,7 +1469,9 @@ async function recordPickup(id, amount) {
     } catch(error) { showToast(error.message,"error"); }
 }
 
+let fleetLoaded=false, historyLoaded=false;
 function updateStats() {
+    if (fleetLoaded && historyLoaded) fleetAnalysis.render(bikesCache,bookingsCache);
     renderInsights();
 
     const available =
@@ -1866,6 +1868,9 @@ function renderBikes() {
 // ---------------------------------------------------------
 
 async function loadBikes() {
+    fleetLoaded=false;
+    document.getElementById('fleetAnalysis').textContent='Refreshing fleet data…';
+
 
     const table =
         document.getElementById(
@@ -1909,6 +1914,7 @@ async function loadBikes() {
 
         bikesCache =
             await res.json();
+        fleetLoaded=true;
         opsPanel.fleet();
 
 
@@ -1918,6 +1924,8 @@ async function loadBikes() {
 
     }
     catch (error) {
+        document.getElementById('fleetAnalysis').textContent='Could not update the analysis. Refresh vehicles and bookings to retry.';
+
 
         console.error(
             error
@@ -3795,6 +3803,9 @@ function toggleUserPanel(
 // ---------------------------------------------------------
 
 async function loadBookings() {
+    historyLoaded=false;
+    document.getElementById('fleetAnalysis').textContent='Refreshing fleet data…';
+
 
     const table =
         document.getElementById(
@@ -3841,6 +3852,7 @@ async function loadBookings() {
 
         bookingsCache =
             await res.json();
+        historyLoaded=true;
 
 
         renderBookings();
@@ -3849,6 +3861,8 @@ async function loadBookings() {
 
     }
     catch (error) {
+        document.getElementById('fleetAnalysis').textContent='Could not update the analysis. Refresh vehicles and bookings to retry.';
+
 
         console.error(
             error
