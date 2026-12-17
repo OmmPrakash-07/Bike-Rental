@@ -175,6 +175,24 @@ async function exercise(browser, width, admin) {
       assert.match(await page.evaluate(()=>tripHistory({returnedAt:'2026-12-18T14:00',depositRupees:100})),/refund pending/);
       await page.click('#tripClear');
       assert.equal(await page.evaluate(()=>filteredVehicles().length),2);
+      await page.route('**/api/bookings/my',route=>{
+        const base={bikeId:1,bikeName:'Demo',rentalType:'DAILY',durationDays:1,date:'2099-01-01',startDateTime:'2099-01-01T10:00:00',endDateTime:'2099-01-02T10:00:00',totalAmount:200};
+        return route.fulfill({json:[
+          {...base,id:101,status:'PENDING'},
+          {...base,id:102,status:'APPROVED',paidAt:base.startDateTime,pickedUpAt:base.startDateTime,depositRupees:500},
+          {...base,id:103,status:'COMPLETED',paidAt:base.startDateTime,returnedAt:base.endDateTime,lateFeeRupees:50}
+        ]});
+      });
+      await page.evaluate(()=>loadMyBookings());
+      await page.waitForSelector('#rideDashboard');
+      assert.match(await page.innerText('.dashboard-summary'),/₹450/);
+      assert.match(await page.innerText('.ride-clock'),/Return in/);
+      assert.ok(await page.locator('#rideDashboard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      for(const [name,count] of [['Active',1],['Upcoming',1],['History',1],['To review',1],['Invoices',2],['Saved',0],['All',3]]){
+        await page.click('[data-view="'+name+'"]');
+        assert.equal(await page.locator('#myBookingsList article:visible').count(),count);
+        if(name==='To review') assert.match(await page.innerText('#myBookingsList'),/Rate ride/);
+      }
       await page.goto(origin+'/account.html');
       await page.click('#sessionPanel summary');
       await page.waitForSelector('#sessionEvents li');
