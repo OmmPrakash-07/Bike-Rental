@@ -323,6 +323,98 @@ function vehicleMatchesSearch(bike) {
     .every((term) => searchable.includes(term));
 }
 
+// Check only on request. Limit concurrent calls to the existing per-bike API.
+const tripFilter = (() => {
+  const form = document.getElementById('tripFilter');
+  const date = document.getElementById('tripDate');
+  const unit = document.getElementById('tripUnit');
+  const duration = document.getElementById('tripLength');
+  const status = document.getElementById('tripResult');
+  const submit = form.querySelector('[type=submit]');
+  let active, pending;
+  function limits(){
+    date.min = localToday();
+    date.max = pickupDay(MAX_PICKUP_DAYS);
+    duration.max = unit.value === 'Days' ? 30 : 12;
+  }
+  limits();
+  function reset(clear=false){
+    pending?.abort();
+    pending = active = null;
+    if(clear) form.reset();
+    limits();
+    submit.disabled = false;
+    status.textContent = '';
+    renderBikes();
+  }
+  form.oninput = () => reset();
+  document.getElementById('tripClear').onclick = () => reset(true);
+  form.onsubmit = async event => {
+    event.preventDefault();
+    reset();
+    if(!form.reportValidity()) return;
+    if(!bikes.length){
+      status.textContent = 'Wait for the fleet to load or refresh the catalog.';
+      return;
+    }
+    const days = unit.value === 'Days';
+    const trip = {date:date.value, length:duration.value, days, ids:new Set()};
+    const queue = bikes.filter(b => b.available && (days || Number(b.pricePerHour)>0));
+    const request = pending = new AbortController();
+    submit.disabled = true;
+    status.textContent = 'Checking pickup availability…';
+    const timeout = setTimeout(()=>request.abort(),30000);
+    let failures = 0;
+    async function worker(){
+      while(queue.length && !request.signal.aborted){
+        const bike = queue.pop();
+        const path = days ? 'availability/daily' : 'availability';
+        const query = new URLSearchParams({date:trip.date, [days?'durationDays':'durationHours']:trip.length});
+        try{
+          const res = await fetch(BIKE_API+'/'+bike.id+'/'+path+'?'+query,{cache:'no-store',signal:request.signal});
+          if(!res.ok) throw Error();
+          const data = await res.json();
+          const available = days ? data.available : data.pickupSlots.some(slot=>slot.available);
+          if(typeof available !== 'boolean') throw Error();
+          if(available) trip.ids.add(bike.id);
+        }catch{ failures++; }
+      }
+    }
+    await Promise.all(Array.from({length:3},worker));
+    clearTimeout(timeout);
+    if(pending!==request) return;
+    pending = null;
+    submit.disabled = false;
+    if(request.signal.aborted || failures){
+      status.textContent = 'Some rides could not be checked. Date filter off. Please retry.';
+      return;
+    }
+    active = trip;
+    const label = trip.length+' '+(days?'day':'hour')+(trip.length==='1'?'':'s');
+    status.textContent = trip.date+' · '+label+' · '+trip.ids.size+' available across the fleet. '+(days?'':'Choose an open time when booking.');
+    renderBikes();
+  };
+  return {
+    matches: bike => !active || (bike.available && active.ids.has(bike.id)),
+    clear: () => reset(true),
+    refresh(){
+      if(active || pending){
+        reset();
+        status.textContent = 'Fleet refreshed. Check your dates again.';
+      }
+    },
+    apply(id){
+      if(!active?.ids.has(id) || active.date<localToday()) return;
+      date.value = active.date;
+      document.getElementById('pickupDate').value = active.date;
+      handlePickupDateChange();
+      document.getElementById(active.days?'durationDays':'durationHours').value = active.length;
+      document.getElementById(active.days?'rentalDaily':'rentalHourly').checked = true;
+      updateRentalFields();
+    }
+  };
+})();
+
 function filteredVehicles() {
   return bikes.filter((bike) => {
     const categoryMatches =
@@ -333,7 +425,7 @@ function filteredVehicles() {
       vehicleFuelFilter === "ALL" ||
       normalizedFuelType(bike) === vehicleFuelFilter;
 
-    return explore.matches(bike) && rides.matches(bike.id) && categoryMatches && fuelMatches && vehicleMatchesSearch(bike);
+    return tripFilter.matches(bike) && explore.matches(bike) && rides.matches(bike.id) && categoryMatches && fuelMatches && vehicleMatchesSearch(bike);
   });
 }
 
@@ -697,6 +789,7 @@ function chooseMobileSort(value) {
 }
 
 function resetAllVehicleDiscovery() {
+  tripFilter.clear();
   explore.reset();
   rides.reset();
   vehicleCategoryFilter = "ALL";
@@ -952,6 +1045,7 @@ async function loadBikes({ quiet = false } = {}) {
     if(request!==fleetRequest)return;
     bikes=fresh;
     if (!Array.isArray(bikes)) bikes = [];
+    tripFilter.refresh();
     rideHelper.ready(true);
     renderBikes();
     rides.refresh(quiet);
@@ -1965,6 +2059,7 @@ function openBookingModal(bikeId) {
   resetDailyAvailabilityUi();
   updateBookingEstimate();
 
+  tripFilter.apply(selectedBike.id);
   showModal("bookingModal");
 
   setTimeout(() => document.getElementById("pickupDate")?.focus(), 80);

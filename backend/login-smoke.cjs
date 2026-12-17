@@ -121,6 +121,35 @@ async function exercise(browser, width, admin) {
       await page.click('#photoNext');
       await page.keyboard.press('Escape');
       await page.waitForSelector('#recentRides a');
+      await page.route('**/api/bikes/*/availability**',route=>{
+        const url=new URL(route.request().url());
+        if(url.searchParams.get('durationDays')==='3')return route.abort();
+        const first=url.pathname.includes('/1/');
+        return route.fulfill({json:url.pathname.endsWith('/daily')?{available:first}:{pickupSlots:[{available:!first}]}});
+      });
+      await page.evaluate(()=>bikes.forEach(b=>b.pricePerHour=50));
+      await page.click('#tripSearch summary');
+      const next=await page.evaluate(()=>pickupDay(1));
+      await page.fill('#tripDate',next);
+      await page.fill('#tripLength','2');
+      const checkTrip=async id=>{
+        await page.click('#tripFilter button[type=submit]');
+        await page.waitForFunction(id=>filteredVehicles().length===1 && filteredVehicles()[0].id===id,id);
+      };
+      await checkTrip(2);
+      await page.selectOption('#tripUnit','Days');
+      await checkTrip(1);
+      assert.ok(await page.locator('#tripFilter').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await page.evaluate(()=>openBookingModal(1));
+      assert.equal(await page.inputValue('#pickupDate'),next);
+      assert.equal(await page.inputValue('#durationDays'),'2');
+      assert.ok(await page.isChecked('#rentalDaily'));
+      await page.evaluate(()=>closeBookingModal());
+      await page.fill('#tripLength','3');
+      await page.click('#tripFilter button[type=submit]');
+      await page.waitForFunction(()=>document.querySelector('#tripResult').textContent.includes('retry'));
+      await page.click('#tripClear');
+      assert.equal(await page.evaluate(()=>filteredVehicles().length),2);
       await page.goto(origin+'/account.html');
       await page.click('#sessionPanel summary');
       await page.waitForSelector('#sessionEvents li');
