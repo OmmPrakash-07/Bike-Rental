@@ -1245,7 +1245,8 @@ public class BookingService {
                     booking.getPickupTime(),
                     booking.getDurationDays(),
                     booking.getDurationHours(),
-                    booking.getStartDateTime(),
+                    booking.getPickedUpAt()!=null && booking.getPickedUpAt().isBefore(booking.getStartDateTime())
+                            ? booking.getPickedUpAt() : booking.getStartDateTime(),
                     booking.getEndDateTime());
         }
 
@@ -1589,14 +1590,22 @@ public class BookingService {
     @Transactional
     public Booking pickup(Long id,Integer deposit) {
         Booking b=lockedBooking(id);
-        if(!"APPROVED".equals(b.getStatus()) || b.getPaidAt()==null || b.getPickedUpAt()!=null || b.getBikeId()==null)
-            throw conflict("Approve and record payment before pickup");
+        if(b.getPickedUpAt()!=null) throw conflict("Pickup already recorded. Refresh bookings.");
+        if(!"APPROVED".equals(b.getStatus())) throw conflict("Approve this booking first.");
+        if(b.getPaidAt()==null) throw conflict("Record rental payment before pickup.");
+        if(b.getBikeId()==null) throw conflict("This booking has no linked vehicle.");
         Bike bike=lockBikeById(b.getBikeId());
         var now=LocalDateTime.now(RENTAL_ZONE);
         var window=getStoredBookingWindow(b);
-        if(now.isBefore(window.start()) || !now.isBefore(window.end()) || !bike.isAvailable() ||
-           Boolean.TRUE.equals(bike.getMaintenance()) || bookingRepository.existsByBikeIdAndPickedUpAtIsNotNullAndReturnedAtIsNull(b.getBikeId()))
-            throw conflict("Check pickup time and outstanding returns");
+        var opens=window.start().minusMinutes(30);
+        if(now.isBefore(opens)) throw conflict("Pickup opens at "+opens.toString().replace('T',' ')+" IST.");
+        if(!now.isBefore(window.end())) throw conflict("Pickup window closed. The scheduled return time has passed.");
+        if(Boolean.TRUE.equals(bike.getMaintenance())) throw conflict("Finish vehicle maintenance before pickup.");
+        if(!bike.isAvailable()) throw conflict("This vehicle is marked unavailable.");
+        if(bookingRepository.existsByBikeIdAndPickedUpAtIsNotNullAndReturnedAtIsNull(b.getBikeId()))
+            throw conflict("Record the previous rider's return before pickup.");
+        if(now.isBefore(window.start()) && findConflictingBooking(bike,now,window.start(),id,ACTIVE_STATUSES)!=null)
+            throw conflict("Another reservation overlaps early pickup. Wait until that reservation ends.");
         b.handOver(now,amount(deposit));
         return bookingRepository.save(b);
     }

@@ -9,3 +9,7 @@ dialog.trip-panel {margin:auto;padding:24px;width:min(92vw,425px);background:#10
 dialog.trip-panel::backdrop {background:#040917bb}
 dialog.trip-panel :is(p,label,output) {display:block;margin:12px 0;color:#dee7f8}
 dialog.trip-panel input {display:block;width:95%}
+
+.status-badge.status-completed {background:#116344!important;color:#fff!important;border:1px solid #43c78c}
+.trip-panel [data-clock], [data-window] {color:#ffb374;font-weight:600;line-height:1.5}
+html[data-theme=light] [data-window] {color:#8b3900}
