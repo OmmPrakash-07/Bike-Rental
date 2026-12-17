@@ -40,6 +40,7 @@
 <link rel="apple-touch-icon" href="/ride-192.png">
 <link rel="stylesheet" href="/public.css">
 <script defer src="/install.js"></script>
+<link rel="stylesheet" href="trip-filter.css">
 </head>
 
 <body>
@@ -337,6 +338,17 @@
               <label><input type="checkbox" id="availableOnly">Available only</label>
               <button class="ride-btn" type="button" id="clearLimits">Clear limits</button>
             </div>
+            <details id="tripSearch">
+              <summary>Check availability by date</summary>
+              <form id="tripFilter">
+                <label>Pickup date (IST)<input type="date" id="tripDate" required></label>
+                <label>Duration<input type="number" id="tripLength" required min="1" max="12" value="1"></label>
+                <label>Rent by<select id="tripUnit"><option value="Hours">Hours</option><option value="Days">Days</option></select></label>
+                <button type="submit">Check rides</button>
+                <button type="button" id="tripClear">Clear date</button>
+              </form>
+            </details>
+            <p id="tripResult" role="status"></p>
             <aside id="recentRides" hidden></aside>
             <dialog id="photoView" aria-labelledby="photoLabel">
               <div class="photo-controls"><strong id="photoLabel"></strong><button class="ride-btn" type="button" onclick="this.closest('dialog').close()">Close ×</button></div>
