@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class AdminGuard {
     @PersistenceContext private EntityManager em;
+    @org.springframework.beans.factory.annotation.Autowired private LoginHistory history;
     private final AdminLedger ledger;
     private final SecureRandom random=new SecureRandom();
     private final String password;
@@ -129,6 +130,7 @@ public class AdminGuard {
                 ledger.audit("ALERT · Recovery code used. Set up authenticator again.","admin");
             } else ok=accept(s,code);
         }
+        history.record("admin",ok);
         if(!ok) {
             var now=Instant.now();
             if(s.lastFailure==null || s.lastFailure.isBefore(now.minusSeconds(600)))s.failures=0;

@@ -1,0 +1,11 @@
+#sessionPanel {text-align:left;margin:16px auto;padding:16px;border:1px solid #8695af57;border-radius:16px;width:100%;min-width:0;overflow-wrap:anywhere}
+#sessionPanel [hidden],#sessionWarning[hidden]{display:none!important}
+#sessionPanel summary{cursor:pointer;font-weight:700}
+#sessionPanel :is(p,h3,form,ul){margin:14px 0;line-height:1.5}
+#sessionPanel ul{list-style:none;padding:0;max-height:180px;overflow:auto;font-size:14px}
+#sessionPanel li{padding:7px;border-bottom:1px solid #8793a84d}
+#sessionPanel code{display:block;padding:12px;user-select:all;font-size:16px;color:#ffb574;background:#131a2b;border-radius:10px}
+#sessionPanel button{margin:10px 0;width:auto;padding:12px 15px;border:0;border-radius:10px;background:#ff883e;color:#151618;font-weight:700;cursor:pointer}
+#sessionPanel input:not([type=checkbox]),#adminCodeInput{display:block;max-width:100%;margin:8px 0;padding:11px;border-radius:10px;border:1px solid #8393ab;background:#142238;color:white}
+#sessionPanel input[type=checkbox]{width:auto}
+#sessionWarning{padding:12px;background:#482610;color:#ffdcba;border-radius:10px}

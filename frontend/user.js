@@ -933,27 +933,36 @@ function maybeOpenBookingFromQuery() {
   setTimeout(() => openBookingModal(bikeId), 120);
 }
 
+let fleetRequest=0;
 async function loadBikes({ quiet = false } = {}) {
+  const request=++fleetRequest;
   const container = document.getElementById("bikeContainer");
   if (!container) return;
   if (!quiet) container.innerHTML = `<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>`;
 
+  const controller=new AbortController();
+  const wake=setTimeout(()=>{
+    if(!quiet && request===fleetRequest) container.innerHTML='<p role="status">The rental server is waking up. Checking live availability…</p>';
+  },4000);
+  const timeout=setTimeout(()=>controller.abort(),80000);
   try {
-    const res = await fetch(BIKE_API, { cache: "no-store" });
+    const res = await fetch(BIKE_API, { cache: "no-store",signal:controller.signal });
     if (!res.ok) throw new Error(await errorMessage(res));
-    bikes = await res.json();
+    const fresh=await res.json();
+    if(request!==fleetRequest)return;
+    bikes=fresh;
     if (!Array.isArray(bikes)) bikes = [];
     rideHelper.ready(true);
     renderBikes();
-    rides.refresh();
+    rides.refresh(quiet);
     maybeOpenBookingFromQuery();
   } catch (error) {
-    console.error(error);
+    if(request!==fleetRequest)return;
     rideHelper.ready(false);
     const stats = document.getElementById("vehicleStats");
     if (stats) stats.innerHTML = "";
     container.innerHTML = `<div class="empty-state error-state"><strong>Could not load vehicles.</strong><small>${escapeHtml(error.message)}</small><button class="retry-btn" type="button" onclick="refreshBikes()">Try Again</button></div>`;
-  }
+  } finally {clearTimeout(wake);clearTimeout(timeout)}
 }
 
 async function refreshBikes() {

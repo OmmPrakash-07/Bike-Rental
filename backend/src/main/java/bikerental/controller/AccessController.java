@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/access")
 public class AccessController {
+    @org.springframework.beans.factory.annotation.Autowired private bikerental.security.LoginHistory history;
+    @GetMapping("/history")
+    public java.util.List<bikerental.security.LoginHistory.Event> recent(@AuthenticationPrincipal Jwt jwt) {
+        return history.recent(jwt.getSubject());
+    }
     private final AdminGuard guard;
     @PersistenceContext private EntityManager em;
     public AccessController(AdminGuard guard){this.guard=guard;}

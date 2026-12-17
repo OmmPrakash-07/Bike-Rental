@@ -119,7 +119,12 @@ class RentalFlowTest {
         api("POST","user-auth/reset-password",null,reset,400);
         api("GET","bookings/my",token,null,401);
         api("POST","user-auth/login",null,Map.of("email",email,"password","Fixture12345"),401);
-        api("POST","user-auth/login",null,Map.of("email",email,"password",password),200);
+        String fresh=api("POST","user-auth/login",null,Map.of("email",email,"password",password),200).get("token").asString();
+        var events=api("GET","access/history",fresh,null,200);
+        assertTrue(events.get(0).get("success").asBoolean());
+        assertFalse(events.get(1).get("success").asBoolean());
+        api("POST","access/revoke",fresh,Map.of(),200);
+        api("GET","access/history",fresh,null,401);
     }
 
     @Test void cancelReleasesSlot() throws Exception {

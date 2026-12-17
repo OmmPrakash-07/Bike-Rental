@@ -49,6 +49,10 @@ async function exercise(browser, width, admin) {
       assert.match(await page.innerText('dialog.trip-panel output'),/Estimate ₹[1-9]/);
       assert.equal(await page.inputValue('dialog.trip-panel input[name=amount]'),'0');
       await page.keyboard.press('Escape');
+      await page.locator('#sessionPanel summary').click();
+      await page.waitForSelector('#factorSetup:not([hidden])');
+      await page.waitForSelector('#sessionEvents li');
+      await page.locator('#sessionPanel summary').click();
       await page.locator('.desk-nav a[href="#business"]').click();
       await page.waitForSelector('#business[open]');
       await page.waitForSelector('#reportCards strong');
@@ -110,6 +114,8 @@ async function exercise(browser, width, admin) {
       await page.keyboard.press('Escape');
       await page.waitForSelector('#recentRides a');
       await page.goto(origin+'/account.html');
+      await page.click('#sessionPanel summary');
+      await page.waitForSelector('#sessionEvents li');
       await page.click('#accountLogoutButton');
       await page.waitForSelector('#loginEmail');
     }

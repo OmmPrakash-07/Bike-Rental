@@ -19,6 +19,8 @@ import bikerental.service.UserAccountService;
 @RequestMapping("/api/user-auth")
 public class UserAuthController {
 
+    @org.springframework.beans.factory.annotation.Autowired private bikerental.security.LoginHistory history;
+    @org.springframework.beans.factory.annotation.Autowired private bikerental.repository.UserAccountRepository accounts;
     private final UserAccountService userService;
     private final AuthLimits limits = new AuthLimits();
     private final JwtTokenService tokenService;
@@ -50,7 +52,14 @@ public class UserAuthController {
     @PostMapping("/login")
     public AuthResponse login(@RequestBody(required = false) UserLoginRequest request) {
         limits.check("login", request == null ? null : request.email(), 10);
-        UserAccount user = userService.authenticate(request);
+        UserAccount user;
+        try { user=userService.authenticate(request); }
+        catch(org.springframework.web.server.ResponseStatusException failure) {
+            if(failure.getStatusCode().value()==401)
+                accounts.findByEmailIgnoreCase(request.email().strip()).ifPresent(u->history.record(u.getId().toString(),false));
+            throw failure;
+        }
+        history.record(user.getId().toString(),true);
         return tokenService.createUserToken(user);
     }
 

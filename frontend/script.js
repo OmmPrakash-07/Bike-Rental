@@ -1752,7 +1752,7 @@ function renderBikes() {
                         ?
 
                         `
-                        <img
+                        <img loading="lazy" decoding="async"
                             class="table-bike-image"
                             src="${
                                 escapeHtml(
