@@ -97,6 +97,7 @@ public class SecurityConfig {
                                 SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/push/**").hasAuthority("SCOPE_user")
                         .requestMatchers("/api/access/admin/**").hasAuthority("SCOPE_admin")
                         .requestMatchers("/api/access/revoke").authenticated()
 

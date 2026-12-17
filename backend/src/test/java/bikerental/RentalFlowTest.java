@@ -23,6 +23,7 @@ import static org.mockito.Mockito.*;
     "app.jwt.secret=fixture-only-signing-key-0000000000000000000000","CLOUDINARY_URL=invalid-test-value"
 })
 class RentalFlowTest {
+    @org.springframework.beans.factory.annotation.Autowired bikerental.push.PushDelivery pushDelivery;
     @LocalServerPort int port;
     @MockitoBean EmailOtpService mail;
     final HttpClient http = HttpClient.newHttpClient();
@@ -288,6 +289,15 @@ class RentalFlowTest {
         String base="bookings/manage/dashboard", report=base+"?month="+java.time.YearMonth.from(day);
         api("GET",report,customer,null,403);
         api("GET","access/admin/status",customer,null,403);
+        api("GET","push/key",manager,null,403);
+        assertEquals(87,api("GET","push/key",customer,null,200).get("key").asString().length());
+        api("POST","push/device",customer,Map.of("operation","enable","endpoint","https://example.org/test"),400);
+        String fake="https://fcm.googleapis.com/fcm/send/fixture-token-not-a-real-endpoint";
+        assertTrue(api("POST","push/device",customer,Map.of("operation","enable","endpoint",fake),200).get("enabled").asBoolean());
+        var signed=pushDelivery.request(fake);
+        assertEquals(0,signed.bodyPublisher().orElseThrow().contentLength());
+        assertTrue(signed.headers().firstValue("Authorization").orElseThrow().startsWith("vapid t="));
+        assertFalse(api("POST","push/device",customer,Map.of("operation","disable","endpoint",fake),200).get("enabled").asBoolean());
         long bike=api("POST","bikes",manager,Map.of("name","Ledger bike","type","Bike","modelYear",2024,
                 "fuelType","PETROL","pricePerDay",600,"pricePerHour",90),200).get("id").asLong();
         var expense=Map.of("category","FUEL","day",day.toString(),"cost",201.75,"litres",2,"vehicleId",bike,"note","Fill");
