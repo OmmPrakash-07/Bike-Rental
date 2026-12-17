@@ -1,0 +1,97 @@
+/* Shared catalog styles. Scoped to the fleet and its mobile sheets.
+   Important declarations override the older per-card and theme rules in user.css. */
+:root {
+  --catalog-small: .8125rem;
+  --catalog-body: .875rem;
+  --catalog-base: 1rem;
+  --catalog-title: 1.125rem;
+  --catalog-muted: #b6c3d5;
+  --catalog-line: #71839b;
+  --catalog-primary: #ff913e;
+  --catalog-on-primary: #151b27;
+  --catalog-radius: 12px;
+  --catalog-panel: 18px;
+  --catalog-pill: 999px;
+}
+html[data-theme=light] {
+  --catalog-muted: #48576b;
+  --catalog-line: #7a8798;
+}
+
+#vehicles :is(.vehicle-card-description,.vehicle-filter-group-head p,.vehicle-filter-intro p,
+  .vehicle-filter-result,.vehicle-filter-hint,.ride-bar small,.vehicle-stats) {
+  font-size:var(--catalog-body)!important;
+  line-height:1.5!important;
+  color:var(--catalog-muted)!important;
+}
+#vehicles :is(.section-label,.vehicle-filter-eyebrow,.vehicle-price-label,.vehicle-price-unit,
+  .vehicle-card-id,.vehicle-meta-pill,.vehicle-card-availability,.filter-option-copy small,
+  .vehicle-card-image-cta,.vehicle-filter-step,.vehicle-sort-wrap label,.mobile-fleet-control-copy small),
+.mobile-fleet-sheet .mobile-fleet-sheet-head span {
+  font-size:var(--catalog-small)!important;
+  line-height:1.4!important;
+  text-transform:none!important;
+  letter-spacing:.02em!important;
+}
+#vehicles :is(.section-label,.vehicle-filter-eyebrow,.vehicle-price-primary strong,.accent) {color:var(--trail)!important}
+#vehicles :is(.vehicle-price-label,.vehicle-price-unit,.vehicle-card-id,.vehicle-sort-wrap label,.mobile-fleet-control-copy small) {color:var(--catalog-muted)!important}
+#vehicles :is(.vehicle-card-name-link,.vehicle-price-value strong) {
+  font-size:var(--catalog-title)!important;
+  line-height:1.35!important;
+  color:var(--ink)!important;
+  text-transform:none!important;
+  overflow-wrap:anywhere;
+}
+#vehicles .vehicle-card-name-link:hover {text-decoration:underline}
+#vehicles :is(.vehicle-filter-group-head h3,.hero-copy,summary,input,select) {font-size:var(--catalog-base)!important}
+#vehicles :is(.vehicle-card,.vehicle-filter-panel,.vehicle-filter-group,.ride-limits,.fleet-discovery-toolbar,#rideHelper,#mobileFleetToolbar) {border-radius:var(--catalog-panel)!important}
+#vehicles :is(.vehicle-price-item,.card-image-wrap,.vehicle-card-image-link,.vehicle-search-wrap,.vehicle-sort-wrap,input:not([type=checkbox]),select) {border-radius:var(--catalog-radius)!important}
+#vehicles :is(.vehicle-meta-pill,.vehicle-card-availability) {border-radius:var(--catalog-pill)!important}
+#vehicles .vehicle-price-value {display:flex;flex-wrap:wrap;gap:3px 6px;align-items:baseline}
+#vehicles .vehicle-price-item {height:auto!important;min-width:0}
+#vehicles .vehicle-price-value strong {min-width:0;white-space:normal}
+
+/* Secondary, primary, selected, quiet and disabled controls share the same base. */
+:is(#vehicles,#mobileFilterSheet,#mobileSortSheet) :is(button,.vehicle-details-btn,.quick-trips,#recentRides a) {
+  font:600 var(--catalog-body)/1.35 'DM Sans',system-ui,sans-serif!important;
+  min-height:44px;
+  border-radius:var(--catalog-radius)!important;
+  background:var(--tile)!important;
+  color:var(--ink)!important;
+  border:1px solid var(--catalog-line)!important;
+  box-shadow:none!important;
+  text-decoration:none;
+  text-transform:none!important;
+  letter-spacing:normal!important;
+}
+#vehicles :is(.vehicle-filter-option,.mobile-fleet-control) :is(strong,small){color:inherit!important}
+#vehicles :is(.vehicle-filter-option,.mobile-fleet-control) strong {font-size:var(--catalog-body)!important}
+:is(#vehicles,#mobileFilterSheet,#mobileSortSheet) :is(.mobile-fleet-control,.quick-trips,.filter-clear-btn,.vehicle-search-clear,[data-action=reviews],.mobile-fleet-sheet-close){
+  color:var(--trail)!important;
+  background:transparent!important;
+  border-color:transparent!important;
+}
+:is(#vehicles,#mobileFilterSheet,#mobileSortSheet) :is([aria-pressed=true],.is-active):is(button){
+  border-color:var(--trail)!important;
+  background:var(--tile)!important;
+  box-shadow:inset 0 0 0 1px var(--trail)!important;
+  color:var(--trail)!important;
+}
+:is(#vehicles,#mobileFilterSheet) :is(.btn-primary,button[type=submit],.mobile-sheet-apply){
+  background:var(--catalog-primary)!important;
+  border-color:transparent!important;
+  color:var(--catalog-on-primary)!important;
+}
+:is(#vehicles,#mobileFilterSheet,#mobileSortSheet) button:disabled{
+  color:var(--catalog-muted)!important;
+  background:var(--tile)!important;
+  border:1px dashed var(--catalog-line)!important;
+  opacity:1!important;
+  cursor:not-allowed;
+}
+:is(#vehicles,#mobileFilterSheet,#mobileSortSheet) :is(button:enabled,.vehicle-details-btn,.quick-trips):hover{border-color:var(--trail)!important}
+:is(#vehicles,#mobileFilterSheet,#mobileSortSheet) :is(button,a,input,select,summary):focus-visible{
+  outline:3px solid var(--ink)!important;
+  outline-offset:2px;
+  box-shadow:0 0 0 2px var(--tile)!important;
+}

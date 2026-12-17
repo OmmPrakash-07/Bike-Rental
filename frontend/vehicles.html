@@ -42,6 +42,7 @@
 <script defer src="/install.js"></script>
 <link rel="stylesheet" href="trip-filter.css">
 <link rel="stylesheet" href="rider-dashboard.css">
+<link rel="stylesheet" href="catalog.css">
 </head>
 
 <body>
@@ -149,7 +150,7 @@
         <section id="vehicles" class="section hero-section">
             <div class="hero-heading-row">
                 <div>
-                    <span class="section-label">LIVE VEHICLE AVAILABILITY</span>
+                    <span class="section-label">Live vehicle availability</span>
                     <h1>Choose Your <span class="accent">Ride</span></h1>
                     <p class="hero-copy">Pick an available vehicle, send a booking request, and track it using your
                         Booking ID.</p>
@@ -183,8 +184,8 @@
                 <div class="vehicle-filter-heading">
                     <div class="vehicle-filter-intro">
                         <span class="vehicle-filter-eyebrow">
-                            <span class="vehicle-filter-eyebrow-icon">⌁</span>
-                            FILTER YOUR RIDE
+                            <span class="vehicle-filter-eyebrow-icon" aria-hidden="true">⌁</span>
+                            Filter your ride
                         </span>
                         <h2>Find your <span>perfect ride</span></h2>
                         <p>Choose what you want to ride, then select Petrol or Electric.</p>
@@ -203,7 +204,7 @@
                             <span class="vehicle-filter-step">01</span>
                             <div>
                                 <h3 id="vehicleTypeFilterTitle">Vehicle Type</h3>
-                                <p>Choose Bike or Scooty</p>
+                                <p>Choose a bike or scooter</p>
                             </div>
                         </div>
 
@@ -649,7 +650,7 @@
 
         <div class="mobile-fleet-sheet-head">
             <div>
-                <span>REFINE YOUR RIDE</span>
+                <span>Filter your ride</span>
                 <h2 id="mobileFilterSheetTitle">Filters</h2>
             </div>
             <button type="button" class="mobile-fleet-sheet-close"
@@ -738,7 +739,7 @@
 
         <div class="mobile-fleet-sheet-head">
             <div>
-                <span>ORDER RESULTS</span>
+                <span>Order results</span>
                 <h2 id="mobileSortSheetTitle">Sort vehicles</h2>
             </div>
             <button type="button" class="mobile-fleet-sheet-close"
