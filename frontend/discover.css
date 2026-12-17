@@ -61,3 +61,27 @@ html[data-theme=light] #mobileFleetToolbar :is(button,small,strong,a){color:#172
 .hero-v3-copy :is(a,button,select):focus-visible{outline:2px solid var(--trail);outline-offset:3px}
 @media(max-width:980px){.hero-v3-copy .find-ride,.hero-v3-copy .ride-links{margin-inline:auto}}
 @container(max-width:340px){.find-ride button span{display:none}.hero-v3-copy .find-ride button{font-size:14px}.hero-v3-copy #rideBudget{font-size:13px}.find-ride label{padding-inline:4px}}
+
+/* Keep mobile controls in the catalog flow, clear of photos and booking actions. */
+@media (max-width:700px) {
+  #mobileFleetToolbar {
+    position:static;
+    transform:none;
+    width:100%;
+    box-sizing:border-box;
+    margin:0 0 14px;
+    box-shadow:none;
+    border-radius:16px;
+  }
+  body:has(#mobileFleetToolbar) main {padding-bottom:24px !important}
+  #mobileFleetToolbar .quick-trips {display:flex;align-items:center;min-height:44px}
+  #bikeContainer .vehicle-card-body .ride-tools {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:8px;
+    margin-bottom:12px;
+  }
+  #bikeContainer .ride-tools .ride-btn {min-width:0;min-height:44px;padding:6px 3px;overflow-wrap:anywhere}
+  #bikeContainer .ride-tools [data-action=reviews] {grid-column:1/-1;min-height:36px}
+  #bikeContainer .ride-tools:not(:has([data-photo])) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -333,6 +333,30 @@
                 <button type="button" onclick="resetVehicleDiscovery()">Reset search & sort</button>
             </div>
 
+            <div id="mobileFleetToolbar" class="mobile-fleet-toolbar" aria-label="Mobile vehicle controls">
+                <a class="quick-trips" href="#my-bookings">My trips</a>
+                <button id="mobileFilterButton" class="mobile-fleet-control" type="button"
+                    onclick="openMobileFleetSheet('filter')" aria-controls="mobileFilterSheet" aria-expanded="false">
+                    <span class="mobile-fleet-control-icon">⌁</span>
+                    <span class="mobile-fleet-control-copy">
+                        <small>Refine</small>
+                        <strong>Filter</strong>
+                    </span>
+                    <span id="mobileFilterCount" class="mobile-fleet-count" hidden>0</span>
+                </button>
+        
+                <span class="mobile-fleet-divider" aria-hidden="true"></span>
+        
+                <button id="mobileSortButton" class="mobile-fleet-control" type="button"
+                    onclick="openMobileFleetSheet('sort')" aria-controls="mobileSortSheet" aria-expanded="false">
+                    <span class="mobile-fleet-control-icon">↕</span>
+                    <span class="mobile-fleet-control-copy">
+                        <small>Order</small>
+                        <strong id="mobileSortButtonLabel">Recommended</strong>
+                    </span>
+                </button>
+            </div>
+
             <div class="ride-limits">
               <label>Max ₹ / day<input type="number" id="dailyLimit" min="1" placeholder="Any"></label>
               <label><input type="checkbox" id="availableOnly">Available only</label>
@@ -614,30 +638,6 @@
 
 
     <!-- MOBILE FILTER + SORT — STEP 3 -->
-    <div id="mobileFleetToolbar" class="mobile-fleet-toolbar" aria-label="Mobile vehicle controls">
-        <a class="quick-trips" href="#my-bookings">My trips</a>
-        <button id="mobileFilterButton" class="mobile-fleet-control" type="button"
-            onclick="openMobileFleetSheet('filter')" aria-controls="mobileFilterSheet" aria-expanded="false">
-            <span class="mobile-fleet-control-icon">⌁</span>
-            <span class="mobile-fleet-control-copy">
-                <small>Refine</small>
-                <strong>Filter</strong>
-            </span>
-            <span id="mobileFilterCount" class="mobile-fleet-count" hidden>0</span>
-        </button>
-
-        <span class="mobile-fleet-divider" aria-hidden="true"></span>
-
-        <button id="mobileSortButton" class="mobile-fleet-control" type="button"
-            onclick="openMobileFleetSheet('sort')" aria-controls="mobileSortSheet" aria-expanded="false">
-            <span class="mobile-fleet-control-icon">↕</span>
-            <span class="mobile-fleet-control-copy">
-                <small>Order</small>
-                <strong id="mobileSortButtonLabel">Recommended</strong>
-            </span>
-        </button>
-    </div>
-
     <div id="mobileFleetSheetOverlay" class="mobile-fleet-sheet-overlay"
         onclick="closeMobileFleetSheets()" aria-hidden="true"></div>
 

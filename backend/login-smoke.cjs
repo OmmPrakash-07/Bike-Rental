@@ -121,6 +121,21 @@ async function exercise(browser, width, admin) {
       await page.click('#photoNext');
       await page.keyboard.press('Escape');
       await page.waitForSelector('#recentRides a');
+      if(width<=700){
+        assert.ok(await page.evaluate(()=>{
+          const toolbar=document.querySelector('#mobileFleetToolbar');
+          const card=document.querySelector('#bikeContainer article');
+          const tools=card.querySelector('.ride-tools');
+          return toolbar.offsetHeight>0 && toolbar.getBoundingClientRect().bottom<=card.getBoundingClientRect().top &&
+            toolbar.scrollWidth<=toolbar.clientWidth+1 && tools.scrollWidth<=tools.clientWidth+1 &&
+            tools.getBoundingClientRect().bottom+8<=card.querySelector('.vehicle-card-actions').getBoundingClientRect().top;
+        }),'Inline controls and separated booking buttons');
+        for(const kind of ['Filter','Sort']){
+          await page.click('#mobile'+kind+'Button');
+          await page.waitForSelector('#mobile'+kind+'Sheet[aria-hidden="false"]');
+          await page.click('#mobile'+kind+'Sheet .mobile-fleet-sheet-close');
+        }
+      }
       await page.route('**/api/bikes/*/availability**',route=>{
         const url=new URL(route.request().url());
         if(url.searchParams.get('durationDays')==='3')return route.abort();
