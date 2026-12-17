@@ -67,13 +67,15 @@ public class BookingService {
     private final UserAccountService userService;
 
     private final CouponRepository coupons;
+    private final bikerental.admin.AdminLedger ledger;
 
-    public BookingService(CouponRepository coupons,
+    public BookingService(CouponRepository coupons, bikerental.admin.AdminLedger ledger,
             BookingRepository bookingRepository,
             BikeRepository bikeRepository,
             UserAccountService userService) {
 
         this.coupons = coupons;
+        this.ledger = ledger;
         this.bookingRepository = bookingRepository;
         this.bikeRepository = bikeRepository;
         this.userService = userService;
@@ -94,6 +96,7 @@ public class BookingService {
                     "Booking data is required");
         }
 
+        ledger.checkRider(authenticatedUserId);
         UserAccount user =
                 userService.getRequiredUser(
                         authenticatedUserId);
@@ -1491,10 +1494,12 @@ public class BookingService {
         if (enabled) {
             var reservations = new ArrayList<>(bookingRepository.findByBikeIdAndStatusIn(id, ACTIVE_STATUSES));
             reservations.addAll(bookingRepository.findByBikeIdIsNullAndBikeNameIgnoreCaseAndStatusIn(bike.getName(),ACTIVE_STATUSES));
-            if (reservations.stream().anyMatch(b -> b.getEndDateTime()==null ||
+            reservations.removeIf(b -> expired(b,LocalDateTime.now(RENTAL_ZONE)));
+            if (bookingRepository.existsByBikeIdAndPickedUpAtIsNotNullAndReturnedAtIsNull(id) || reservations.stream().anyMatch(b -> b.getEndDateTime()==null ||
                     b.getEndDateTime().isAfter(LocalDateTime.now(RENTAL_ZONE))))
                 throw new ResponseStatusException(HttpStatus.CONFLICT,"Resolve active reservations first");
         }
+        if (Boolean.TRUE.equals(bike.getMaintenance())!=enabled) ledger.maintenance(bike,enabled);
         bike.setMaintenance(enabled);
         return bikeRepository.save(bike);
     }
@@ -1559,6 +1564,7 @@ public class BookingService {
         if(date==null || date.isBefore(now.toLocalDate()) || date.isAfter(now.toLocalDate().plusDays(90)))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a date within 90 days");
         if(b.getBikeId()==null) throw conflict("Missing vehicle");
+        ledger.checkRider(owner);
         Bike bike=lockBikeById(b.getBikeId());
         if(!bike.isAvailable() || Boolean.TRUE.equals(bike.getMaintenance())) throw conflict("Unavailable");
         RentalWindow old=getStoredBookingWindow(b);

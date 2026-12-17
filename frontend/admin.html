@@ -462,6 +462,7 @@
 .ops-row :is(input,select){background:#152238;color:#f7faff;border:1px solid #40516a;max-width:100%;min-width:0;padding:12px;border-radius:10px;color-scheme:dark}
 .ops-row button{width:auto;min-height:44px}
 </style><link rel="stylesheet" href="lifecycle.css">
+<link rel="stylesheet" href="dashboard.css">
 </head>
 
 <body>
@@ -614,6 +615,50 @@
         <div id="insightsBody" aria-live="polite">Loading bookings…</div>
     </section>
 
+    <details class="insights operations" id="business">
+      <summary>Business dashboard · Reports &amp; customer access</summary>
+      <div class="ops-row">
+        <label>Report month<input type="month" id="reportMonth" min="2000-01" required></label>
+        <button type="button" id="reportRefresh" class="secondary-btn">Refresh</button>
+      </div>
+      <p id="reportStatus" role="status"></p>
+      <div id="reportBody" hidden>
+        <div id="reportCards"></div>
+        <p>Rent and late fees received, less recorded expenses. Refundable deposits are excluded. Profit is an estimate.</p>
+        <div class="ops-row">
+          <button type="button" class="secondary-btn" id="reportCSV">Download CSV</button>
+          <button type="button" class="secondary-btn" id="reportPDF">Download PDF</button>
+        </div>
+        <h3>Six-month trend</h3><div id="reportTrend"></div>
+        <h3>Most rented · recorded pickups</h3><div id="reportTop"></div>
+        <details><summary>Fuel &amp; expenses</summary>
+          <form id="expenseForm" class="ops-row">
+            <label>Category<select name="category"><option value="FUEL">Fuel</option><option value="MAINTENANCE">Maintenance</option><option value="OTHER">Other</option></select></label>
+            <label>Vehicle<select name="vehicleId" required></select></label>
+            <label>Date<input name="day" type="date" min="2000-01-01" required></label>
+            <label>Litres<input name="litres" type="number" min="0.01" max="99999.99" step="0.01" required></label>
+            <label>Cost (₹)<input name="cost" type="number" min="0.01" max="99999999.99" step="0.01" required></label>
+            <label>Description<input name="note" maxlength="180" required></label>
+            <button class="primary-btn">Record expense</button>
+          </form>
+          <div id="expenseList"></div>
+        </details>
+        <details><summary>Vehicle maintenance history</summary>
+          <label>Filter by vehicle<select id="historyBike"></select></label>
+          <div id="serviceHistory"></div>
+        </details>
+        <details><summary>Customers &amp; blacklist · current access</summary>
+          <p>Blacklisting stops new requests and date changes. Login and existing bookings remain available.</p>
+          <form id="accessForm" class="ops-row">
+            <label>Customer<select name="customer" required></select></label>
+            <label>Reason<input name="reason" required maxlength="180"></label>
+            <button class="primary-btn">Blacklist customer</button>
+          </form>
+          <div id="blockedList"></div>
+        </details>
+        <details><summary>Admin activity · successful changes</summary><div id="activityList"></div></details>
+      </div>
+    </details>
     <details class="insights" id="planningPanel">
         <summary style="cursor:pointer;font-weight:700">Fleet planning and review sentiment</summary>
         <div id="fleetAnalysis" aria-live="polite">Waiting for vehicles and bookings…</div>
@@ -1386,6 +1431,7 @@
 <script src="script.js"></script>
 
 <script src="lifecycle.js"></script>
+<script src="dashboard.js"></script>
 </body>
 
 </html>
