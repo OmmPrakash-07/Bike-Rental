@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties={
-    "app.notices.delay=3600000",
+    "app.notices.delay=3600000","app.pending.expiry=true",
     "spring.datasource.url=jdbc:h2:mem:rental;MODE=MySQL;DB_CLOSE_DELAY=-1;NON_KEYWORDS=USER,DATE",
     "spring.datasource.username=sa","spring.datasource.password=",
     "spring.datasource.driver-class-name=org.h2.Driver","spring.jpa.hibernate.ddl-auto=create-drop",
@@ -224,5 +224,55 @@ class RentalFlowTest {
             assertTrue(test.waitFor(100,java.util.concurrent.TimeUnit.SECONDS));
             assertEquals(0,test.exitValue());
         } finally { test.destroyForcibly(); }
+    }
+
+    @Test void changeDateAndTrackReturn() throws Exception {
+        String mgr=admin(), rider=customer("Rina","9000000065"), stranger=customer("Arun","9000000066");
+        long bike=api("POST","bikes",mgr,Map.of("name","Trip Bike","type","Bike","modelYear",2024,"fuelType","PETROL","pricePerDay",500,"pricePerHour",90),200).get("id").asLong();
+        var today=LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+        String first=today.plusDays(5).toString(), second=today.plusDays(7).toString();
+        var order=api("POST","bookings",rider,Map.of("bikeId",bike,"rentalType","DAILY","durationDays",1,"date",first),200);
+        long id=order.get("id").asLong();
+        String path="bookings/"+id, manage="bookings/manage/"+id;
+        var cal=api("GET","bookings/calendar/"+bike,rider,null,200);
+        assertEquals(91,cal.size());
+        assertEquals("Booked",cal.get(5).get("state").asString());
+        assertEquals(2,cal.get(5).size());
+        var move=Map.of("previousDate",first,"date",second);
+        api("PUT",path+"/reschedule",stranger,move,404);
+        api("PUT",path+"/reschedule",mgr,move,403);
+        var changed=api("PUT",path+"/reschedule",rider,move,200);
+        assertEquals(second,changed.get("date").asString());
+        assertEquals(500,changed.get("totalAmount").asDouble(),0.01);
+        api("PUT",path+"/reschedule",rider,move,409);
+        var other=api("POST","bookings",stranger,Map.of("bikeId",bike,"date",first,"rentalType","HOURLY","pickupTime","10:00","durationHours",1),200);
+        assertEquals("Hours only",api("GET","bookings/calendar/"+bike,rider,null,200).get(5).get("state").asString());
+        api("PUT",path+"/reschedule",rider,Map.of("previousDate",second,"date",first),409);
+        assertEquals(second,api("GET",path,rider,null,200).get("date").asString());
+        var expired=records.findById(other.get("id").asLong()).orElseThrow();
+        expired.deadline(today.minusDays(1).atStartOfDay());
+        records.save(expired);
+        assertEquals(1,records.expirePending(today.atStartOfDay()));
+        assertEquals("EXPIRED",records.findById(expired.getId()).orElseThrow().getStatus());
+        api("PUT",path+"/approve",mgr,null,200);
+        api("PUT",path+"/reschedule",rider,Map.of("previousDate",second,"date",first),409);
+        var cash=Map.of("amount",200);
+        api("PUT",manage+"/pickup",rider,cash,403);
+        api("PUT",manage+"/pickup",mgr,cash,409);
+        api("PUT",path+"/paid",mgr,null,200);
+        api("PUT",manage+"/pickup",mgr,cash,409);
+        var b=records.findById(id).orElseThrow();
+        b.setStartDateTime(today.atStartOfDay());
+        b.setEndDateTime(today.plusDays(1).atStartOfDay());
+        records.save(b);
+        api("PUT",manage+"/pickup",mgr,Map.of("amount",-1),400);
+        api("PUT",manage+"/pickup",mgr,cash,200);
+        api("PUT",manage+"/pickup",mgr,cash,409);
+        api("PUT",manage+"/refund",mgr,null,409);
+        api("PUT",manage+"/return",mgr,cash,409);
+        var returned=api("PUT",manage+"/return",mgr,Map.of("amount",0),200);
+        assertEquals("COMPLETED",returned.get("status").asString());
+        api("PUT",manage+"/refund",mgr,null,200);
+        api("PUT",manage+"/refund",mgr,null,409);
     }
 }

@@ -270,4 +270,23 @@ public class Booking {
         if ("NEW".equals(noticeStage)) noticeStage = "CONFIRM";
     }
     public String noticeStage() { return noticeStage; }
+
+    // Nullable fields preserve bookings created before rental tracking.
+    private LocalDateTime pendingUntil;
+    private LocalDateTime pickedUpAt;
+    private LocalDateTime returnedAt;
+    private Integer depositRupees;
+    private Integer lateFeeRupees;
+    private LocalDateTime depositRefundedAt;
+    public LocalDateTime getPendingUntil() { return pendingUntil; }
+    public LocalDateTime getPickedUpAt() { return pickedUpAt; }
+    public LocalDateTime getReturnedAt() { return returnedAt; }
+    public Integer getDepositRupees() { return depositRupees; }
+    public Integer getLateFeeRupees() { return lateFeeRupees; }
+    public LocalDateTime getDepositRefundedAt() { return depositRefundedAt; }
+    public void deadline(LocalDateTime value) { pendingUntil=value; }
+    public void handOver(LocalDateTime at,int deposit) { pickedUpAt=at; depositRupees=deposit; }
+    public void finish(LocalDateTime at,int fee) { returnedAt=at; lateFeeRupees=fee; status="COMPLETED"; }
+    public void refundDeposit(LocalDateTime at) { depositRefundedAt=at; }
+
 }
