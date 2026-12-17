@@ -678,7 +678,7 @@ public class BookingService {
 
         Booking booking = lockedBooking(id);
 
-        if (!"PENDING".equals(
+        if (expired(booking,LocalDateTime.now(RENTAL_ZONE)) || !"PENDING".equals(
                 booking.getStatus())) {
 
             throw new ResponseStatusException(
@@ -711,6 +711,7 @@ public class BookingService {
          * Booking deletion no longer modifies
          * bike availability.
          */
+        if (bookingRepository.findAll().stream().anyMatch(b -> b.getPickedUpAt()!=null && (b.getReturnedAt()==null || (b.getDepositRupees()!=null && b.getDepositRupees()>0 && b.getDepositRefundedAt()==null)))) throw conflict("Return outstanding vehicles and deposits first");
         bookingRepository.deleteAll();
     }
 
@@ -1466,7 +1467,7 @@ public class BookingService {
         if (!owner.equals(b.getUserId()))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found");
         boolean finished = "COMPLETED".equals(b.getStatus()) ||
-                ("APPROVED".equals(b.getStatus()) && b.getPaidAt() != null &&
+                ("APPROVED".equals(b.getStatus()) && b.getPaidAt() != null && b.getPickedUpAt()==null &&
                  b.getEndDateTime() != null && !b.getEndDateTime().isAfter(LocalDateTime.now(RENTAL_ZONE)));
         if (!finished || b.getBikeId() == null || b.getRideRating() != null)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ride unavailable for review");
@@ -1498,7 +1499,7 @@ public class BookingService {
         return bikeRepository.save(bike);
     }
 
-    @org.springframework.beans.factory.annotation.Value("${app.pending.expiry:false}")
+    @org.springframework.beans.factory.annotation.Value("${app.pending.expiry:true}")
     private boolean expiryEnabled;
 
     private LocalDateTime deadline(LocalDateTime start,String rentalType) {
@@ -1532,6 +1533,7 @@ public class BookingService {
             var start=date.atStartOfDay();
             boolean blocked=!bike.isAvailable() || Boolean.TRUE.equals(bike.getMaintenance());
             boolean reserved=findConflictingBookingInCandidates(candidates,start,start.plusDays(1),null)!=null;
+            blocked |= offset==0 && !LocalTime.now(RENTAL_ZONE).isBefore(SHOP_CLOSE_TIME);
             String state=blocked?"Unavailable":!reserved?"Open":"Booked";
             if(!blocked && reserved && bike.getPricePerHour()!=null && bike.getPricePerHour()>0) {
                 for(int h=8;h<=22;h++) {
