@@ -217,6 +217,7 @@ public class BookingService {
         booking.setPricePerHour(
                 hourlyPrice);
 
+        booking.deadline(deadline(window.start(),window.rentalType()));
         booking.prepareNotices();
         if (request.getCouponCode() != null && !request.getCouponCode().isBlank()) {
             Coupon deal = validCoupon(request.getCouponCode());
@@ -625,13 +626,8 @@ public class BookingService {
             Long id) {
 
         Booking booking = lockedBooking(id);
-
-        if (!"PENDING".equals(
-                booking.getStatus())) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Only a pending booking can be approved");
+        if (expired(booking,LocalDateTime.now(RENTAL_ZONE)) || !"PENDING".equals(booking.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,"Only a current pending booking can be approved");
         }
 
         Bike bike =
@@ -682,7 +678,7 @@ public class BookingService {
 
         Booking booking = lockedBooking(id);
 
-        if (!"PENDING".equals(
+        if (expired(booking,LocalDateTime.now(RENTAL_ZONE)) || !"PENDING".equals(
                 booking.getStatus())) {
 
             throw new ResponseStatusException(
@@ -715,6 +711,7 @@ public class BookingService {
          * Booking deletion no longer modifies
          * bike availability.
          */
+        if (bookingRepository.findAll().stream().anyMatch(b -> b.getPickedUpAt()!=null && (b.getReturnedAt()==null || (b.getDepositRupees()!=null && b.getDepositRupees()>0 && b.getDepositRefundedAt()==null)))) throw conflict("Return outstanding vehicles and deposits first");
         bookingRepository.deleteAll();
     }
 
@@ -1144,6 +1141,8 @@ public class BookingService {
                                 bike.getName(),
                                 statuses));
 
+        LocalDateTime now=LocalDateTime.now(RENTAL_ZONE);
+        candidates.removeIf(b -> expired(b,now));
         return candidates;
     }
 
@@ -1425,8 +1424,9 @@ public class BookingService {
     }
 
     private Booking lockedBooking(Long id) {
-        return bookingRepository.findLockedById(id).orElseThrow(() ->
+        Booking b=bookingRepository.findLockedById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+        return b;
     }
 
     @Transactional
@@ -1434,7 +1434,7 @@ public class BookingService {
         Booking booking = lockedBooking(id);
         if (!userId.equals(booking.getUserId()))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found");
-        if (!"PENDING".equals(booking.getStatus()))
+        if (expired(booking,LocalDateTime.now(RENTAL_ZONE)) || !"PENDING".equals(booking.getStatus()))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending requests can be cancelled");
         booking.setStatus("CANCELLED");
         return bookingRepository.save(booking);
@@ -1467,7 +1467,7 @@ public class BookingService {
         if (!owner.equals(b.getUserId()))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found");
         boolean finished = "COMPLETED".equals(b.getStatus()) ||
-                ("APPROVED".equals(b.getStatus()) && b.getPaidAt() != null &&
+                ("APPROVED".equals(b.getStatus()) && b.getPaidAt() != null && b.getPickedUpAt()==null &&
                  b.getEndDateTime() != null && !b.getEndDateTime().isAfter(LocalDateTime.now(RENTAL_ZONE)));
         if (!finished || b.getBikeId() == null || b.getRideRating() != null)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ride unavailable for review");
@@ -1498,4 +1498,121 @@ public class BookingService {
         bike.setMaintenance(enabled);
         return bikeRepository.save(bike);
     }
+
+    @org.springframework.beans.factory.annotation.Value("${app.pending.expiry:true}")
+    private boolean expiryEnabled;
+
+    private LocalDateTime deadline(LocalDateTime start,String rentalType) {
+        if (!expiryEnabled) return null;
+        LocalDateTime end="HOURLY".equals(rentalType)?start:start.toLocalDate().atTime(SHOP_CLOSE_TIME);
+        if (!end.isAfter(LocalDateTime.now(RENTAL_ZONE))) throw conflict("Pickup window closed");
+        return end;
+    }
+
+    private boolean expired(Booking b,LocalDateTime now) {
+        return "PENDING".equals(b.getStatus()) && b.getPendingUntil()!=null && !b.getPendingUntil().isAfter(now);
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay=60000)
+    public void expireRequests() { bookingRepository.expirePending(LocalDateTime.now(RENTAL_ZONE)); }
+
+    private ResponseStatusException conflict(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT,message);
+    }
+
+    public record CalendarDay(LocalDate date,String state) {}
+
+    @Transactional(readOnly=true)
+    public List<CalendarDay> calendar(Long bikeId) {
+        Bike bike=bikeRepository.findById(bikeId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        var candidates=getCandidateBookings(bike,ACTIVE_STATUSES);
+        var days=new ArrayList<CalendarDay>();
+        LocalDate today=LocalDate.now(RENTAL_ZONE);
+        for(int offset=0;offset<=90;offset++) {
+            var date=today.plusDays(offset);
+            var start=date.atStartOfDay();
+            boolean blocked=!bike.isAvailable() || Boolean.TRUE.equals(bike.getMaintenance());
+            boolean reserved=findConflictingBookingInCandidates(candidates,start,start.plusDays(1),null)!=null;
+            blocked |= offset==0 && !LocalTime.now(RENTAL_ZONE).isBefore(SHOP_CLOSE_TIME);
+            String state=blocked?"Unavailable":!reserved?"Open":"Booked";
+            if(!blocked && reserved && bike.getPricePerHour()!=null && bike.getPricePerHour()>0) {
+                for(int h=8;h<=22;h++) {
+                    var slot=calculateHourlyWindow(date,LocalTime.of(h,0),1,false);
+                    if(slot.start().isAfter(LocalDateTime.now(RENTAL_ZONE)) &&
+                       findConflictingBookingInCandidates(candidates,slot.start(),slot.end(),null)==null) {
+                        state="Hours only"; break;
+                    }
+                }
+            }
+            days.add(new CalendarDay(date,state));
+        }
+        return days;
+    }
+
+    @Transactional
+    public Booking reschedule(Long id,Long owner,LocalDate date,String previousDate) {
+        Booking b=lockedBooking(id);
+        if(!owner.equals(b.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var now=LocalDateTime.now(RENTAL_ZONE);
+        if(!"PENDING".equals(b.getStatus()) || expired(b,now) || !java.util.Objects.equals(b.getDate(),previousDate))
+            throw conflict("Refresh the booking and try again");
+        if(date==null || date.isBefore(now.toLocalDate()) || date.isAfter(now.toLocalDate().plusDays(90)))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Choose a date within 90 days");
+        if(b.getBikeId()==null) throw conflict("Missing vehicle");
+        Bike bike=lockBikeById(b.getBikeId());
+        if(!bike.isAvailable() || Boolean.TRUE.equals(bike.getMaintenance())) throw conflict("Unavailable");
+        RentalWindow old=getStoredBookingWindow(b);
+        // Preserve the original billed window, including overnight extensions.
+        long shift=java.time.temporal.ChronoUnit.DAYS.between(old.start().toLocalDate(),date);
+        var start=old.start().plusDays(shift);
+        var end=old.end().plusDays(shift);
+        if(shift==0 || ("HOURLY".equals(old.rentalType()) && !start.isAfter(now)) ||
+            findConflictingBooking(bike,start,end,id,ACTIVE_STATUSES)!=null) throw conflict("Choose another date");
+        b.setDate(date.toString());
+        b.setStartDateTime(start);
+        b.setEndDateTime(end);
+        b.deadline(deadline(start,old.rentalType()));
+        return bookingRepository.save(b);
+    }
+
+    private int amount(Integer value) {
+        if(value==null || value<0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Enter whole rupees");
+        return value;
+    }
+
+    @Transactional
+    public Booking pickup(Long id,Integer deposit) {
+        Booking b=lockedBooking(id);
+        if(!"APPROVED".equals(b.getStatus()) || b.getPaidAt()==null || b.getPickedUpAt()!=null || b.getBikeId()==null)
+            throw conflict("Approve and record payment before pickup");
+        Bike bike=lockBikeById(b.getBikeId());
+        var now=LocalDateTime.now(RENTAL_ZONE);
+        var window=getStoredBookingWindow(b);
+        if(now.isBefore(window.start()) || !now.isBefore(window.end()) || !bike.isAvailable() ||
+           Boolean.TRUE.equals(bike.getMaintenance()) || bookingRepository.existsByBikeIdAndPickedUpAtIsNotNullAndReturnedAtIsNull(b.getBikeId()))
+            throw conflict("Check pickup time and outstanding returns");
+        b.handOver(now,amount(deposit));
+        return bookingRepository.save(b);
+    }
+
+    @Transactional
+    public Booking finish(Long id,Integer fee) {
+        Booking b=lockedBooking(id);
+        if(!"APPROVED".equals(b.getStatus()) || b.getPickedUpAt()==null || b.getReturnedAt()!=null)
+            throw conflict("Record pickup first");
+        var now=LocalDateTime.now(RENTAL_ZONE);
+        if(amount(fee)>0 && !now.isAfter(getStoredBookingWindow(b).end())) throw conflict("Return is not late");
+        b.finish(now,fee);
+        return bookingRepository.save(b);
+    }
+
+    @Transactional
+    public Booking refund(Long id) {
+        Booking b=lockedBooking(id);
+        if(b.getReturnedAt()==null || b.getDepositRefundedAt()!=null || b.getDepositRupees()==null || b.getDepositRupees()<=0)
+            throw conflict("No outstanding deposit");
+        b.refundDeposit(LocalDateTime.now(RENTAL_ZONE));
+        return bookingRepository.save(b);
+    }
+
 }

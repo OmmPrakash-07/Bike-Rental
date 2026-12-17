@@ -1451,7 +1451,7 @@ function renderInsights() {
             <div><span>Due at pickup</span><strong>${sum(due)}</strong><small>${due.length} approved and unpaid</small></div>
             <div><span>Most booked vehicle</span><strong>${top ? escapeHtml(top[0]) : "—"}</strong><small>${top?.[1] || 0} approved bookings</small></div>
         </div>
-        ${["PENDING","APPROVED","COMPLETED","REJECTED","CANCELLED"].map(status => {
+        ${["PENDING","APPROVED","COMPLETED","REJECTED","CANCELLED","EXPIRED"].map(status => {
             const n=rows.filter(b=>b.status===status).length;
             const label=status[0]+status.slice(1).toLowerCase();
             return `<div class="insight-row"><span>${label}</span><progress aria-label="${label}" value="${n}" max="${rows.length||1}"></progress><b>${n}</b></div>`;
@@ -2996,6 +2996,7 @@ function renderBookings() {
             }
 
 
+            actions += handoverControls(booking);
             if (
                 booking.status ===
                 "PENDING"

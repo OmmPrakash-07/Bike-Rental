@@ -11,23 +11,32 @@ function bookingPdf(b) {
   };
   box('#ffffff',0,1684);box(navy,0,275);box('#ff7424',275,10);
   line('BikeRental',90,105,58,'white',700);
-  line(b.paidAt?'PAYMENT RECEIPT':'BOOKING SUMMARY',90,202,34,'#ffae70',700);
-  line('Booking #'+b.id,90,395,42,orange,700);
-  line(b.bikeName,90,484,57,navy,700);
-  const hourly=b.rentalType==='HOURLY';
-  const fields=[['Status',b.status],['Pickup (IST)',[b.date,b.pickupTime].filter(Boolean).join('  ')],
-    ['Duration',hourly?b.durationHours+' hr':b.durationDays+' day(s)'],['Payment',paymentNote(b)]];
-  if(b.paidAt)fields.push(['Recorded at',String(b.paidAt).replace('T',' ').split('.')[0]]);
+  line(b.paidAt?'RENTAL INVOICE   /   BR-'+b.id:'BOOKING SUMMARY',90,202,34,'#ffae70',700);
+  line('Booking #'+b.id+'   /   '+b.status,90,365,32,orange,700);
+  line(b.bikeName,90,452,53,navy,700);
+  const money=n=>'INR '+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const stamp=t=>String(t).slice(0,16).replace('T',' ');
+  const fields=[
+    ['Scheduled pickup',[b.date,b.pickupTime].filter(Boolean).join('  ')],
+    ['Duration',b.rentalType==='HOURLY'?b.durationHours+' hr':b.durationDays+' day(s)'],
+    ['Rental subtotal',money(Number(b.totalAmount)+Number(b.discountAmount||0))],
+    ['Discount',money(b.discountAmount)],
+    ['Rental total',money(b.totalAmount)],
+    ['Payment',b.paidAt?'Received '+stamp(b.paidAt):paymentNote(b)]
+  ];
+  if(b.pickedUpAt) fields.push(['Picked up',stamp(b.pickedUpAt)]);
+  if(b.returnedAt) fields.push(['Returned',stamp(b.returnedAt)],['Late fee received',money(b.lateFeeRupees)]);
+  if(b.depositRupees) fields.push([b.depositRefundedAt?'Deposit refunded':'Deposit held',money(b.depositRupees)]);
   fields.forEach(([k,v],i)=>{
-    const y=610+i*110;
-    box('#e2e8f0',y+38,2);
-    line(k,90,y,31,'#495970');line(v,435,y,33,navy,600,655);
+    const y=548+i*73;
+    box('#e2e8f0',y+22,2);
+    line(k,90,y,29,'#495970');line(v,435,y,30,navy,600,655);
   });
-  box('#fff2e7',1180,165);
-  line(b.paidAt?'Amount paid':'Rental total',90,1280,38,navy,600);
-  line('INR '+Number(b.totalAmount).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),660,1280,48,orange,700,440);
-  line(b.paidAt?'Payment recorded by the shop.':'This summary is not proof of payment.',90,1460,30);
-  line('Check My Bookings for the latest status before pickup.',90,1530,28,'#495970');
+  box('#fff2e7',1270,128);
+  line(b.paidAt?'Paid excluding deposit':'Rental total',90,1350,34,navy,600);
+  line(money(Number(b.totalAmount)+Number(b.lateFeeRupees||0)),655,1350,42,orange,700,440);
+  line(b.paidAt?'Refundable deposits are separate from rental charges.':'This summary is not proof of payment.',90,1480,29);
+  line('All times in IST. This document is not a GST tax invoice.',90,1550,28,'#495970');
   const jpg=atob(page.toDataURL('image/jpeg',0.94).split(',')[1]);
   let pdf='%PDF-1.4\n';
   const offsets=[];

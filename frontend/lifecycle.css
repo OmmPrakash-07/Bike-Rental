@@ -1,0 +1,11 @@
+.trip-panel {margin:12px 0;line-height:1.5;font:inherit}
+.trip-panel summary {cursor:pointer;color:inherit;font-weight:700;padding:9px 0}
+.trip-panel input,.trip-panel button {width:auto;max-width:100%;padding:10px;margin:4px;border-radius:10px;border:1px solid #8492a6;background:#172134;color:white;color-scheme:dark;font:inherit}
+.trip-panel button {cursor:pointer}
+.trip-panel button:disabled {opacity:.6;cursor:default}
+.trip-panel button:enabled:hover,.trip-panel button[type=submit] {background:#ff842e;color:#111}
+#tripDates div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));font-size:14px}
+dialog.trip-panel {margin:auto;padding:24px;width:min(92vw,425px);background:#101b30;color:white;border:1px solid #586783;border-radius:18px}
+dialog.trip-panel::backdrop {background:#040917bb}
+dialog.trip-panel :is(p,label,output) {display:block;margin:12px 0;color:#dee7f8}
+dialog.trip-panel input {display:block;width:95%}

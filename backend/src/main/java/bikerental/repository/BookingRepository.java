@@ -55,4 +55,12 @@ public interface BookingRepository
         update Booking b set b.noticeStage=?3 where b.id=?1 and b.noticeStage=?2 and b.status='APPROVED'
         """)
     int moveNotice(Long id, String expected, String next);
+
+    @org.springframework.transaction.annotation.Transactional
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("update Booking b set b.status='EXPIRED' where b.status='PENDING' and b.pendingUntil<=?1")
+    int expirePending(java.time.LocalDateTime now);
+
+    boolean existsByBikeIdAndPickedUpAtIsNotNullAndReturnedAtIsNull(Long bikeId);
+
 }

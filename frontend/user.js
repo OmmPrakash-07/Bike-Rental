@@ -39,10 +39,7 @@ function imageSrc(imageUrl) {
 }
 
 function localToday() {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-    .toISOString()
-    .split("T")[0];
+  return new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Kolkata"}).format(new Date());
 }
 
 function userToken() {
@@ -1934,6 +1931,7 @@ function openBookingModal(bikeId) {
   const hourlyOption = document.getElementById("rentalHourly");
 
   pickupInput.value = "";
+  document.getElementById("tripDates").open=false;
   syncPickupControls(pickupInput);
 
   rentalStage.hidden = true;
@@ -2305,7 +2303,7 @@ function closeSuccessModal() {
 }
 
 function paymentNote(booking) {
-  if (["REJECTED", "CANCELLED"].includes(booking.status)) return "No payment due";
+  if (["REJECTED", "CANCELLED", "EXPIRED"].includes(booking.status)) return "No payment due";
   if (booking.paidAt) return "Payment received at pickup";
   return booking.payAtPickup ? "Pay at pickup" : "Payment status not recorded";
 }
@@ -2418,6 +2416,7 @@ async function loadMyBookings() {
 
             <p class="payment-note">${paymentNote(booking)}</p>
             ${booking.discountAmount ? `<p class="payment-note">Saved ₹${Number(booking.discountAmount).toFixed(2)} with ${escapeHtml(booking.couponCode)}</p>` : ""}
+            ${tripHistory(booking)}${changeControls(booking)}
             ${rides.actions(booking)}
             ${booking.status === "PENDING" ? `<button type="button" class="cancel-request" onclick="cancelRequest(${Number(booking.id)}, this)">Cancel request</button>` : ""}
             <button

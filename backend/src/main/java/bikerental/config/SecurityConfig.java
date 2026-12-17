@@ -98,6 +98,8 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/calendar/*").hasAuthority("SCOPE_user")
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.GET, "/api/bookings/reviews").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/bookings/*/review").hasAuthority("SCOPE_user")

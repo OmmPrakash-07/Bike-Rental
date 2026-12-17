@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="ride.css">
     <script src="theme.js"></script>
     <link rel="stylesheet" href="ride-helper.css">
+<link rel="stylesheet" href="lifecycle.css">
 </head>
 
 <body>
@@ -451,6 +452,7 @@
                             <button type="button" data-days="1" aria-pressed="false">Tomorrow</button>
                         </div>
                         <small id="pickupDateError" class="field-error" aria-live="polite"></small>
+                        <details id="tripDates" class="trip-panel"><summary>Check available dates</summary><small>Choose a day, then check the exact times for your ride.</small><div aria-live="polite"></div></details>
                     </div>
                 </div>
 
@@ -764,6 +766,7 @@
     <script src="receipt.js"></script>
     <script src="ride-helper.js"></script>
     <script src="user.js"></script>
+<script src="lifecycle.js"></script>
 </body>
 
 </html>

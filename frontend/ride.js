@@ -103,10 +103,10 @@ const rides = (() => {
     };
   }
   function actions(b) {
-    const finished=b.status==='COMPLETED'||(b.status==='APPROVED'&&b.paidAt&&Date.parse(b.endDateTime+'+05:30')<=Date.now());
+    const finished=b.status==='COMPLETED'||(b.status==='APPROVED'&&b.paidAt&&!b.pickedUpAt&&Date.parse(b.endDateTime+'+05:30')<=Date.now());
     return '<div class="ride-tools">'+
       (b.rideRating?'★ '+Number(b.rideRating)+'/5':finished&&b.bikeId?'<button class="ride-btn" onclick="rides.review('+Number(b.id)+')">Rate ride</button>':'')+
-      '<button class="ride-btn" onclick="downloadBooking('+Number(b.id)+',this)">'+(b.paidAt?'Receipt PDF':'Booking PDF')+'</button></div>';
+      '<button class="ride-btn" onclick="downloadBooking('+Number(b.id)+',this)">'+(b.paidAt?'Invoice PDF':'Booking PDF')+'</button></div>';
   }
   return {reset:()=>{onlySaved=false},actions, review,refresh,update, matches:id=>!onlySaved||saved.has(id),sync(){
     for(const id of compare) if(!bikes.some(b=>b.id===id)) compare.delete(id);

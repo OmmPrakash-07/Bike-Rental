@@ -461,7 +461,8 @@
 .ops-row label{display:grid;gap:6px;flex:1 1 135px}
 .ops-row :is(input,select){background:#152238;color:#f7faff;border:1px solid #40516a;max-width:100%;min-width:0;padding:12px;border-radius:10px;color-scheme:dark}
 .ops-row button{width:auto;min-height:44px}
-</style></head>
+</style><link rel="stylesheet" href="lifecycle.css">
+</head>
 
 <body>
 
@@ -1316,7 +1317,7 @@
                 Completed
             </option>
 
-            <option value="CANCELLED">Cancelled</option>
+            <option value="CANCELLED">Cancelled</option><option value="EXPIRED">Expired</option>
             <option value="REJECTED">
                 Rejected
             </option>
@@ -1384,6 +1385,7 @@
 <script src="fleet-analysis.js"></script>
 <script src="script.js"></script>
 
+<script src="lifecycle.js"></script>
 </body>
 
 </html>

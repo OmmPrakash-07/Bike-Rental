@@ -123,4 +123,31 @@ public class BookingController {
             org.springframework.http.HttpStatus.BAD_REQUEST);
         return service.maintenance(id,change.enabled());
     }
+
+    public record ChangeDate(java.time.LocalDate date, String previousDate) {}
+    public record Cash(Integer amount) {}
+
+    @GetMapping("/calendar/{bikeId}")
+    public List<BookingService.CalendarDay> calendar(@PathVariable Long bikeId) {
+        return service.calendar(bikeId);
+    }
+
+    @PutMapping("/{id}/reschedule")
+    public Booking reschedule(@PathVariable Long id, @RequestBody ChangeDate change, @AuthenticationPrincipal Jwt jwt) {
+        return service.reschedule(id,userId(jwt),change.date(),change.previousDate());
+    }
+
+    @PutMapping("/manage/{id}/pickup")
+    public Booking pickup(@PathVariable Long id, @RequestBody Cash cash) {
+        return service.pickup(id,cash.amount());
+    }
+
+    @PutMapping("/manage/{id}/return")
+    public Booking finish(@PathVariable Long id, @RequestBody Cash cash) {
+        return service.finish(id,cash.amount());
+    }
+
+    @PutMapping("/manage/{id}/refund")
+    public Booking refund(@PathVariable Long id) { return service.refund(id); }
+
 }

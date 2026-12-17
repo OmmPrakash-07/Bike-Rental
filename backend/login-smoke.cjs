@@ -41,6 +41,14 @@ async function exercise(browser, width, admin) {
     await page.waitForURL(origin+(admin?'/admin.html':'/vehicles.html'));
     assert.equal((await privateData).status(),200);
     if (admin) {
+      await page.evaluate(()=>{
+        bookingsCache.push({id:998,endDateTime:'2020-01-01T00:00:00'});
+        manageTrip(998,'return');
+      });
+      await page.fill('dialog.trip-panel input[name=rate]','50');
+      assert.match(await page.innerText('dialog.trip-panel output'),/Estimate ₹[1-9]/);
+      assert.equal(await page.inputValue('dialog.trip-panel input[name=amount]'),'0');
+      await page.keyboard.press('Escape');
       await page.locator('#planningPanel summary').click();
       await page.waitForSelector('#fleetAnalysis h3');
       assert.match(await page.innerText('#fleetAnalysis'),/Review sentiment/);
@@ -49,6 +57,9 @@ async function exercise(browser, width, admin) {
       await page.locator('.logout-btn').evaluate(button=>button.click());
       await page.waitForURL('**/account.html?mode=admin');
     } else {
+      assert.equal(await page.evaluate(()=>typeof calendarPanel.ontoggle),'function');
+      assert.equal(await page.evaluate(()=>changeControls({status:'APPROVED'})),'');
+      assert.match(await page.evaluate(()=>changeControls({status:'PENDING',id:1,date:localToday()})),/Save date/);
       await page.goto(origin+'/account.html');
       await page.click('#accountLogoutButton');
       await page.waitForSelector('#loginEmail');
