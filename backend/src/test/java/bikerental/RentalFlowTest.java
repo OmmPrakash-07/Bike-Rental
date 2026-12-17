@@ -275,4 +275,35 @@ class RentalFlowTest {
         api("PUT",manage+"/refund",mgr,null,200);
         api("PUT",manage+"/refund",mgr,null,409);
     }
+
+    @Test void dashboardAccessAndExpenses() throws Exception {
+        var manager=admin();
+        var customer=customer("Nila","9000000164");
+        var day=LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
+        String base="bookings/manage/dashboard", report=base+"?month="+java.time.YearMonth.from(day);
+        api("GET",report,customer,null,403);
+        long bike=api("POST","bikes",manager,Map.of("name","Ledger bike","type","Bike","modelYear",2024,
+                "fuelType","PETROL","pricePerDay",600,"pricePerHour",90),200).get("id").asLong();
+        var expense=Map.of("category","FUEL","day",day.toString(),"cost",201.75,"litres",2,"vehicleId",bike,"note","Fill");
+        api("POST",base+"/expenses",customer,expense,403);
+        api("POST",base+"/expenses",manager,Map.of("category","OTHER","day",day.toString(),"note","Bad","cost",-1),400);
+        api("POST",base+"/expenses",manager,expense,200);
+        var order=Map.of("bikeId",bike,"date",day.plusDays(3).toString(),"rentalType","DAILY","durationDays",1);
+        var b=api("POST","bookings",customer,order,200);
+        String access=base+"/customers/"+b.get("userId").asLong();
+        var block=Map.of("blocked",true,"reason","Manual review");
+        api("PUT",access,customer,block,403);
+        api("PUT",access,manager,block,200);
+        var data=api("GET",report,manager,null,200);
+        assertTrue(data.get("entries").toString().contains("201.75"));
+        assertTrue(data.get("entries").toString().contains("ACTION"));
+        assertTrue(data.get("blocked").toString().contains("Manual review"));
+        String path="bookings/"+b.get("id").asLong();
+        api("GET",path,customer,null,200);
+        var change=Map.of("previousDate",day.plusDays(3).toString(),"date",day.plusDays(4).toString());
+        api("PUT",path+"/reschedule",customer,change,409);
+        api("POST","bookings",customer,Map.of("bikeId",bike,"date",day.plusDays(9).toString(),"rentalType","DAILY","durationDays",1),409);
+        api("PUT",access,manager,Map.of("blocked",false,"reason","Review complete"),200);
+        api("PUT",path+"/reschedule",customer,change,200);
+    }
 }
