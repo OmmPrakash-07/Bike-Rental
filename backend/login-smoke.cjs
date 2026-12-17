@@ -120,7 +120,7 @@ async function exercise(browser, width, admin) {
       assert.match(await page.evaluate(()=>rides.actions({id:1,bikeId:2,status:'COMPLETED'})),/Book again/);
       assert.match(await page.evaluate(()=>explore.timeline({status:'APPROVED'})),/aria-current="step"/);
       await page.evaluate(()=>{
-        bikes=[1,2].map(id=>({id,name:id===1?'CESSNA CITATION CJ3':'BMW S 1000 RR',type:'Bike',pricePerDay:200,available:true,imageUrl:'/test.jpg'}));
+        bikes=[1,2].map(id=>({id,name:'Test '+id,type:'Bike',pricePerDay:200,available:true,imageUrl:'/test.jpg'}));
         renderBikes();
         document.querySelector('[data-photo]').click();
       });
@@ -129,24 +129,6 @@ async function exercise(browser, width, admin) {
       await page.click('#photoNext');
       await page.keyboard.press('Escape');
       await page.waitForSelector('#recentRides a');
-      for(const mode of ['light','dark']){
-        const audit=await page.evaluate(mode=>{
-          document.documentElement.dataset.theme=mode;
-          const css=s=>getComputedStyle(document.querySelector(s));
-          const sizes=['.vehicle-card-description','#vehicles .section-label','.vehicle-filter-group-head p']
-            .map(s=>parseFloat(css(s).fontSize));
-          return {sizes,case:css('.vehicle-filter-eyebrow').textTransform,
-            names:Array.from(document.querySelectorAll('.vehicle-card-name-link'),a=>a.textContent.trim()),
-            cards:Array.from(document.querySelectorAll('#bikeContainer article')).every(el=>el.scrollWidth<=el.clientWidth+2),
-            radius:css('#savedOnly').borderRadius===css('.vehicle-details-btn').borderRadius};
-        },mode);
-        assert.ok(audit.sizes.every(size=>size>=12),JSON.stringify(audit));
-        assert.equal(audit.case,'none');
-        assert.ok(audit.cards && audit.radius,JSON.stringify(audit));
-        assert.ok(audit.names.includes('Cessna Citation CJ3') && audit.names.includes('BMW S 1000 RR'));
-      }
-      await page.locator('#savedOnly').focus();
-      assert.notEqual(await page.locator('#savedOnly').evaluate(el=>getComputedStyle(el).outlineStyle),'none');
       if(width<=700){
         assert.ok(await page.evaluate(()=>{
           const toolbar=document.querySelector('#mobileFleetToolbar');

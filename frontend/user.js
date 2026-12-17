@@ -855,8 +855,7 @@ function renderBikes() {
     const card = document.createElement("article");
     const category = normalizedVehicleCategory(bike);
     const fuel = normalizedFuelType(bike);
-    const name = String(bike.name || "Vehicle").trim() || "Vehicle";
-    const displayName = name === "CESSNA CITATION CJ3" ? "Cessna Citation CJ3" : name;
+    const displayName = String(bike.name || "Vehicle").trim() || "Vehicle";
 
     card.className = [
       "card",
