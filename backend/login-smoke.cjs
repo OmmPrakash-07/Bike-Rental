@@ -85,6 +85,7 @@ async function exercise(browser, width, admin) {
         const a=form.querySelector('select').getBoundingClientRect();
         const b=form.querySelector('button').getBoundingClientRect();
         const box=form.getBoundingClientRect();
+        if(box.width<240||box.height>90||box.right>innerWidth||a.right>b.left||form.scrollWidth>form.clientWidth+1) throw Error("Search layout "+JSON.stringify([box,a,b,form.scrollWidth,form.clientWidth]));
         return box.height<=90 && box.left>=0 && box.right<=innerWidth && a.right<=b.left &&
           a.top<b.bottom && b.top<a.bottom && form.scrollWidth<=form.clientWidth+1;
       });

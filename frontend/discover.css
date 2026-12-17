@@ -46,11 +46,11 @@ html[data-theme=light] #mobileFleetToolbar :is(button,small,strong,a){color:#172
 @media(max-width:430px){#mobileFleetToolbar .mobile-fleet-control-icon{display:none}}
 
 /* Keep the homepage search independent of the global full-width form buttons. */
-.hero-v3-copy{container-type:inline-size;min-width:0}
+.hero-v3-copy{container-type:inline-size;width:100%;min-width:0}
 .hero-v3-copy #homeHeroTitle{font-size:clamp(1.55rem,8.1cqi,3.7rem);line-height:1.08;letter-spacing:-.045em}
 .hero-v3-copy .find-ride,.hero-v3-copy .ride-links{width:min(100%,450px);margin-inline:0}
 .hero-v3-copy .find-ride{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:6px;padding:5px;margin-block:24px 0;background:var(--tile);border:1px solid var(--edge);border-radius:18px;box-shadow:0 10px 28px #05091718}
-.find-ride label{display:grid;min-width:0;gap:1px;text-align:left;padding:4px 8px;font:600 12px/1.3 system-ui;color:var(--trail)}
+.find-ride label{display:grid;margin:0;min-width:0;gap:1px;text-align:left;padding:4px 8px;font:600 12px/1.3 system-ui;color:var(--trail)}
 .hero-v3-copy #rideBudget{display:block;width:100%;min-width:0;min-height:0;height:26px;padding:0;margin:0;border:0!important;border-radius:4px;background:var(--tile)!important;color:var(--ink)!important;box-shadow:none!important;font:600 15px/1.3 system-ui;cursor:pointer}
 .hero-v3-copy .find-ride button{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;width:100%;min-width:0;padding:8px 4px;border:none;border-radius:13px;background:#ff812b;color:#171109;font:700 16px/1.3 system-ui;cursor:pointer}
 .find-ride button span{font-size:21px}
