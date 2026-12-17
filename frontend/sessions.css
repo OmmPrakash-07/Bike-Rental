@@ -9,3 +9,6 @@
 #sessionPanel input:not([type=checkbox]),#adminCodeInput{display:block;max-width:100%;margin:8px 0;padding:11px;border-radius:10px;border:1px solid #8393ab;background:#142238;color:white}
 #sessionPanel input[type=checkbox]{width:auto}
 #sessionWarning{padding:12px;background:#482610;color:#ffdcba;border-radius:10px}
+
+#factorQR:not([hidden]){display:block;width:min(100%,228px);height:auto;margin:16px auto;image-rendering:pixelated}
+#sessionPanel code{overflow-wrap:anywhere}
