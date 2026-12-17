@@ -6,7 +6,7 @@ const root = path.resolve('../frontend');
 const origin = 'http://localhost:' + Number(process.argv[2]);
 
 async function exercise(browser, width, admin) {
-  const context = await browser.newContext({viewport:{width,height:820}});
+  const context = await browser.newContext({serviceWorkers:"block",viewport:{width,height:820}});
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
@@ -123,9 +123,66 @@ async function exercise(browser, width, admin) {
     console.log('Login and logout passed',width,admin?'admin':'customer');
   } finally { await context.close(); }
 }
+async function testInstall(browser){
+  const fs=require('node:fs'),http=require('node:http');
+  const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+  const server=http.createServer((req,res)=>{
+    const target=new URL(req.url,'http://localhost').pathname;
+    const file=path.resolve(root,'.'+(target==='/'?'/index.html':target));
+    if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
+      res.writeHead(404);res.end();return;
+    }
+    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});
+    fs.createReadStream(file).pipe(res);
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const start='http://127.0.0.1:'+server.address().port;
+  const context=await browser.newContext({viewport:{width:375,height:820}});
+  try{
+    const page=await context.newPage();
+    page.setDefaultTimeout(10000);
+    await page.goto(start+'/about.html');
+    await page.waitForFunction(()=>navigator.serviceWorker.controller!=null);
+    const checks=await page.evaluate(async()=>{
+      const manifest=await (await fetch('/manifest.webmanifest')).json();
+      const icons=await Promise.all(manifest.icons.map(async icon=>{
+        const img=new Image();img.src=icon.src;await img.decode();
+        return img.naturalWidth+'x'+img.naturalHeight===icon.sizes;
+      }));
+      const cache=await caches.open('bikerental-offline-v1');
+      return {icons,paths:(await cache.keys()).map(r=>new URL(r.url).pathname)};
+    });
+    assert.deepEqual(checks,{icons:[true,true,true],paths:['/offline.html']});
+    for(const pageName of ['about','privacy','terms']){
+      await page.goto(start+'/'+pageName+'.html');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    }
+    for(const name of ['index','services','vehicles','vehicle','about','privacy','terms','account','admin']){
+      const html=fs.readFileSync(path.join(root,name+'.html'),'utf8');
+      for(const match of html.matchAll(/<(?:a|link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"/gi)){
+        if(match[1].includes('$'))continue;
+        const url=new URL(match[1],start+'/'+name+'.html');
+        if(url.origin!==start)continue;
+        const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+        assert.ok(fs.existsSync(file),name+' missing '+url.pathname);
+        if(url.hash && url.hash!=='#' && url.pathname.endsWith('.html'))
+          assert.ok(fs.readFileSync(file,'utf8').includes('id="'+url.hash.slice(1)+'"'),name+' missing '+url.pathname+url.hash);
+      }
+    }
+    await context.setOffline(true);
+    await page.goto(start+'/vehicles.html');
+    assert.equal(await page.textContent('h1'),"You're offline");
+    await context.setOffline(false);
+    await page.goto(start+'/terms.html');
+    assert.equal(await page.textContent('h1'),'Terms of use');
+    console.log('Install metadata, links, offline navigation and reconnect passed');
+  }finally{await context.close();server.close()}
+}
+
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',headless:true});
   try {
+    await testInstall(browser);
     for(const width of [1366,375]) for(const admin of [false,true]) await exercise(browser,width,admin);
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
