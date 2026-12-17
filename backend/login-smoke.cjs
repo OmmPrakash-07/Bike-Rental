@@ -126,7 +126,9 @@ async function exercise(browser, width, admin) {
 async function testInstall(browser){
   const fs=require('node:fs'),http=require('node:http');
   const types={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+  let disconnected=false;
   const server=http.createServer((req,res)=>{
+    if(disconnected){req.socket.destroy();return}
     const target=new URL(req.url,'http://localhost').pathname;
     const file=path.resolve(root,'.'+(target==='/'?'/index.html':target));
     if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
@@ -169,9 +171,11 @@ async function testInstall(browser){
           assert.ok(fs.readFileSync(file,'utf8').includes('id="'+url.hash.slice(1)+'"'),name+' missing '+url.pathname+url.hash);
       }
     }
+    disconnected=true;
     await context.setOffline(true);
     await page.goto(start+'/vehicles.html');
     assert.equal(await page.textContent('h1'),"You're offline");
+    disconnected=false;
     await context.setOffline(false);
     await page.goto(start+'/terms.html');
     assert.equal(await page.textContent('h1'),'Terms of use');
