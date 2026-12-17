@@ -1,18 +1,17 @@
-#rideDashboard[hidden],#myBookingsList[hidden],#myBookingsList>[hidden]{display:none!important}
-#rideDashboard{margin:18px 0;line-height:1.5}
-.dashboard-summary{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px}
-.dashboard-summary>div{padding:16px;border-radius:16px;border:1px solid #8998ad55;background:#8495af0e;font-size:14px}
-.dashboard-summary strong{display:block;margin-top:6px;font:700 clamp(20px,3vw,26px)/1.25 system-ui;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#rideDashboard p{font-size:14px;margin:10px 0 18px;color:inherit}
-.dashboard-tabs,.dashboard-extra{display:flex;gap:8px;flex-wrap:wrap}
-.dashboard-extra p{width:100%}
-.dashboard-tabs button,.dashboard-extra a{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;border:1px solid #8998ad77;border-radius:12px;background:transparent;color:inherit;font:600 14px/1.3 system-ui;padding:9px 13px;cursor:pointer;text-decoration:none;overflow-wrap:anywhere}
-.dashboard-tabs button[aria-pressed=true]{background:#ff8839;color:#17120e;border-color:transparent}
-#rideDashboard :is(button,a):is(:hover,:focus-visible){outline:2px solid #ed792c;outline-offset:1px}
-.ride-clock{padding:10px 12px;font-weight:700;font-size:14px;border-left:3px solid #ff862e;background:#ff862e18;margin:10px 0}
-@media(max-width:580px){
-  .dashboard-summary{grid-template-columns:1fr 1fr;gap:8px}
-  .dashboard-summary>div{padding:12px}
-  .dashboard-summary>div:last-child{grid-column:1/-1}
-  .dashboard-tabs button{flex:1 1 42%;padding:8px 5px}
-}
+#business {min-width:0;max-width:100%;display:block}
+#business [hidden]{display:none!important}
+#business summary {cursor:pointer;font-weight:700;padding:12px 0}
+#business h3 {margin:24px 0 10px;font-size:1rem}
+#business .ops-row {display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:15px 0}
+#business label {display:grid;gap:6px;min-width:0;max-width:100%}
+#business :is(select,input,button){width:auto;max-width:100%;min-width:0;padding:11px;border-radius:10px}
+#business :is(select,input){background:#172134;color:#fff;color-scheme:dark;border:1px solid #69788e}
+#business #reportCards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr))}
+#reportCards div{background:#162236;color:#cad5e3;border:1px solid #374962;padding:16px;border-radius:14px}
+#reportCards strong{display:block;font-size:1.35rem;margin-top:8px;color:white;overflow-wrap:anywhere}
+#reportCards div:last-child strong{color:#ffb679}
+#business .ledger-scroll{overflow:auto;max-height:360px;margin:12px 0}
+#business table{width:100%;min-width:0;font:inherit;font-size:.9rem;border-collapse:collapse}
+#business :is(td,th){padding:12px;text-align:left;white-space:nowrap;border-bottom:1px solid #8492a64a}
+#business td:last-child{white-space:normal;overflow-wrap:anywhere;min-width:110px}
+#business meter{display:block;width:100%;height:9px;accent-color:#f97816}
