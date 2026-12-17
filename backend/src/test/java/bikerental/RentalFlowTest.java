@@ -49,7 +49,7 @@ public class RentalFlowTest {
                 HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build();
         var res=http.send(req,HttpResponse.BodyHandlers.ofString());
         assertEquals(status,res.statusCode(),method+" "+path);
-        return status==200?json.readTree(res.body()):null;
+        return (status==200 || (status==409 && path.endsWith("/pickup")))?json.readTree(res.body()):null;
     }
 
     String admin() throws Exception {
@@ -276,11 +276,27 @@ public class RentalFlowTest {
         api("PUT",path+"/paid",mgr,null,200);
         api("PUT",manage+"/pickup",mgr,cash,409);
         var b=records.findById(id).orElseThrow();
-        b.setStartDateTime(today.atStartOfDay());
-        b.setEndDateTime(today.plusDays(1).atStartOfDay());
+        var now=java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kolkata")).withNano(0);
+        b.setStartDateTime(now.plusMinutes(35));
+        b.setEndDateTime(now.plusHours(5));
+        records.save(b);
+        assertTrue(api("PUT",manage+"/pickup",mgr,cash,409).get("message").asString().contains("Pickup opens"));
+        b.setStartDateTime(now.plusMinutes(20));
+        records.save(b);
+        expired.setStatus("APPROVED");
+        expired.setStartDateTime(now.minusHours(1));
+        expired.setEndDateTime(now.plusMinutes(10));
+        records.save(expired);
+        assertTrue(api("PUT",manage+"/pickup",mgr,cash,409).get("message").asString().contains("overlaps"));
+        expired.setStatus("COMPLETED");
+        records.save(expired);
         records.save(b);
         api("PUT",manage+"/pickup",mgr,Map.of("amount",-1),400);
         api("PUT",manage+"/pickup",mgr,cash,200);
+        var handed=records.findById(id).orElseThrow();
+        assertTrue(handed.getPickedUpAt().isBefore(handed.getStartDateTime()));
+        assertEquals(b.getEndDateTime(),handed.getEndDateTime());
+        assertEquals(b.getTotalAmount(),handed.getTotalAmount());
         api("PUT",manage+"/pickup",mgr,cash,409);
         api("PUT",manage+"/refund",mgr,null,409);
         api("PUT",manage+"/return",mgr,cash,409);
