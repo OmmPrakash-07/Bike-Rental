@@ -463,6 +463,7 @@
 .ops-row button{width:auto;min-height:44px}
 </style><link rel="stylesheet" href="lifecycle.css">
 <link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="discover.css">
 </head>
 
 <body>
@@ -473,6 +474,14 @@
     }
 </script>
 
+<nav class="desk-nav" aria-label="Admin shortcuts">
+  <a href="#insightsTitle">Overview</a>
+  <a href="#business" onclick="document.getElementById('business').open=true">Reports</a>
+  <a href="#planningPanel" onclick="document.getElementById('planningPanel').open=true">Planning</a>
+  <a href="#editFleet">Add vehicle</a><a href="#fleetList">Fleet</a>
+  <button type="button" onclick="toggleUserPanel()">Customers</button>
+  <button type="button" onclick="toggleBookingPanel()">Bookings</button>
+</nav>
 <div class="admin-shell">
 
     <header class="admin-header">
@@ -684,7 +693,7 @@
     </section>
     <!-- ADD / EDIT VEHICLE -->
 
-    <section class="panel-card form-panel">
+    <section id="editFleet" class="panel-card form-panel">
 
         <div class="section-head">
 
@@ -1060,7 +1069,7 @@
 
     <!-- VEHICLE LIST -->
 
-    <section class="panel-card">
+    <section id="fleetList" class="panel-card">
 
         <div class="section-head table-heading">
 

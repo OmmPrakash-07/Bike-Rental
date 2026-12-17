@@ -32,6 +32,7 @@
     <script src="theme.js"></script>
     <link rel="stylesheet" href="ride-helper.css">
 <link rel="stylesheet" href="lifecycle.css">
+<link rel="stylesheet" href="discover.css">
 </head>
 
 <body>
@@ -324,6 +325,17 @@
                 <button type="button" onclick="resetVehicleDiscovery()">Reset search & sort</button>
             </div>
 
+            <div class="ride-limits">
+              <label>Max ₹ / day<input type="number" id="dailyLimit" min="1" placeholder="Any"></label>
+              <label><input type="checkbox" id="availableOnly">Available only</label>
+              <button class="ride-btn" type="button" id="clearLimits">Clear limits</button>
+            </div>
+            <aside id="recentRides" hidden></aside>
+            <dialog id="photoView" aria-labelledby="photoLabel">
+              <div class="photo-controls"><strong id="photoLabel"></strong><button class="ride-btn" type="button" onclick="this.closest('dialog').close()">Close ×</button></div>
+              <figure><img id="ridePhoto" alt=""></figure>
+              <div class="photo-controls"><button class="ride-btn" id="photoPrev" type="button">← Prev</button><button class="ride-btn" id="photoZoom" type="button">Zoom in</button><a class="ride-btn" id="photoDetails">Details</a><button class="ride-btn" id="photoNext" type="button">Next →</button></div>
+            </dialog>
             <div class="fleet-toolbar">
                 <div id="vehicleStats" class="vehicle-stats" aria-live="polite"></div>
                 <button id="refreshBikesButton" class="refresh-btn" type="button" onclick="refreshBikes()" aria-label="Refresh vehicle availability">↻ Refresh</button>
@@ -584,6 +596,7 @@
 
     <!-- MOBILE FILTER + SORT — STEP 3 -->
     <div id="mobileFleetToolbar" class="mobile-fleet-toolbar" aria-label="Mobile vehicle controls">
+        <a class="quick-trips" href="#my-bookings">My trips</a>
         <button id="mobileFilterButton" class="mobile-fleet-control" type="button"
             onclick="openMobileFleetSheet('filter')" aria-controls="mobileFilterSheet" aria-expanded="false">
             <span class="mobile-fleet-control-icon">⌁</span>
@@ -765,6 +778,7 @@
     <script src="ride.js"></script>
     <script src="receipt.js"></script>
     <script src="ride-helper.js"></script>
+    <script src="explore.js"></script>
     <script src="user.js"></script>
 <script src="lifecycle.js"></script>
 </body>

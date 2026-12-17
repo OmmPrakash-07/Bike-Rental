@@ -1,0 +1,47 @@
+:root{--trail:#ff983f;--tile:#141e32;--ink:#f5f7ff;--edge:#364359}
+html[data-theme=light]{--trail:#994003;--tile:#fff;--ink:#16253c;--edge:#ccd6e3}
+.find-ride,.ride-limits,#recentRides div,.photo-controls,.desk-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.find-ride,.ride-limits,#recentRides{padding:16px;margin:16px 0;border:1px solid var(--edge);background:var(--tile);border-radius:18px;color:var(--ink)}
+.find-ride label,.ride-limits label{display:flex;gap:9px;align-items:center;font:600 14px system-ui;color:var(--ink)}
+.find-ride select,.ride-limits input[type=number]{width:112px;max-width:100%;border:1px solid var(--edge);color:var(--ink);background:var(--tile);padding:10px;border-radius:10px}
+.ride-limits input[type=checkbox]{width:18px;height:18px;accent-color:#f97316}
+.find-ride button,.desk-nav :is(a,button),#recentRides a{font:600 14px system-ui;border-radius:12px;padding:12px 15px;cursor:pointer;text-decoration:none}
+.find-ride button{background:#ff8737;color:#151a24;border:none}
+#recentRides a{color:var(--trail);border:1px solid var(--edge)}
+#recentRides div{margin-bottom:10px}
+#recentRides strong{font:600 14px system-ui}
+#bikeContainer .vehicle-card{border-radius:22px;border:1px solid var(--edge);box-shadow:0 12px 32px #080c1518;transition:transform .22s,border-color .22s}
+#bikeContainer .vehicle-card:hover{transform:translateY(-3px);border-color:var(--trail)}
+#bikeContainer .ride-tools{flex-wrap:wrap}
+#photoView{width:min(900px,94vw);max-height:90dvh;border:1px solid var(--edge);border-radius:22px;background:var(--tile);color:var(--ink);padding:16px;margin:auto}
+#photoView::backdrop{background:#030716dc}
+#photoView figure{overflow:auto;height:52dvh;margin:14px 0;background:#8793a614;border-radius:14px}
+#ridePhoto{width:100%;height:100%;object-fit:contain}
+#ridePhoto.magnified{width:200%;height:200%;max-width:none}
+.photo-controls{justify-content:space-between}
+.trip-track{display:flex;gap:4px;padding:0;margin:16px 0;list-style:none;font:500 12px system-ui;color:var(--ink)}
+.trip-track li{flex:1;border-top:4px solid var(--edge);padding-top:7px}
+.trip-track .reached{border-color:#fa7820}
+.trip-track [aria-current]{font-weight:800;color:var(--trail)}
+.desk-nav{padding:10px;border-radius:16px;background:#111b30;margin:10px auto;gap:5px}
+.desk-nav :is(a,button){width:auto;background:none;border:none;color:#e1e7f6;text-align:left}
+.desk-nav :is(a,button):is(:hover,:focus-visible){background:#283349;color:#ffa65e}
+@media(min-width:1200px){
+body:has(.desk-nav){padding-left:192px}
+.desk-nav{position:fixed;inset:14px auto 14px 12px;flex-direction:column;align-items:stretch;width:172px;padding-top:32px}
+}
+@media(max-width:700px){
+.desk-nav{flex-wrap:nowrap;overflow:auto;margin:10px;width:calc(100% - 20px)}
+.desk-nav :is(a,button){white-space:nowrap;flex:none}
+.find-ride,.ride-limits{justify-content:center;gap:10px}
+.ride-limits label{flex-wrap:wrap}
+.home-hero .hero-v3-actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.vehicle-card,.skeleton-card,.hero-v3-bike{animation:none!important;transition:none!important;transform:none!important;opacity:1!important}}
+#mobileFleetToolbar{grid-template-columns:auto minmax(0,1fr) 1px minmax(0,1.25fr)}
+.quick-trips{padding:12px 8px;color:#ffab72;font:600 13px system-ui;text-decoration:none}
+#mobileFleetToolbar :is(.mobile-fleet-control,.mobile-fleet-control-copy){min-width:0}
+#mobileSortButtonLabel{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme=light] #mobileFleetToolbar{background:#fff;color:#172134;border-color:#d7dce6}
+html[data-theme=light] #mobileFleetToolbar :is(button,small,strong,a){color:#172134}
+@media(max-width:430px){#mobileFleetToolbar .mobile-fleet-control-icon{display:none}}
