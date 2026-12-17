@@ -1,12 +1,11 @@
 :root{--trail:#ff983f;--tile:#141e32;--ink:#f5f7ff;--edge:#364359}
 html[data-theme=light]{--trail:#994003;--tile:#fff;--ink:#16253c;--edge:#ccd6e3}
-.find-ride,.ride-limits,#recentRides div,.photo-controls,.desk-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.find-ride,.ride-limits,#recentRides{padding:16px;margin:16px 0;border:1px solid var(--edge);background:var(--tile);border-radius:18px;color:var(--ink)}
-.find-ride label,.ride-limits label{display:flex;gap:9px;align-items:center;font:600 14px system-ui;color:var(--ink)}
-.find-ride select,.ride-limits input[type=number]{width:112px;max-width:100%;border:1px solid var(--edge);color:var(--ink);background:var(--tile);padding:10px;border-radius:10px}
+.ride-limits,#recentRides div,.photo-controls,.desk-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ride-limits,#recentRides{padding:16px;margin:16px 0;border:1px solid var(--edge);background:var(--tile);border-radius:18px;color:var(--ink)}
+.ride-limits label{display:flex;gap:9px;align-items:center;font:600 14px system-ui;color:var(--ink)}
+.ride-limits input[type=number]{width:112px;max-width:100%;border:1px solid var(--edge);color:var(--ink);background:var(--tile);padding:10px;border-radius:10px}
 .ride-limits input[type=checkbox]{width:18px;height:18px;accent-color:#f97316}
-.find-ride button,.desk-nav :is(a,button),#recentRides a{font:600 14px system-ui;border-radius:12px;padding:12px 15px;cursor:pointer;text-decoration:none}
-.find-ride button{background:#ff8737;color:#151a24;border:none}
+.desk-nav :is(a,button),#recentRides a{font:600 14px system-ui;border-radius:12px;padding:12px 15px;cursor:pointer;text-decoration:none}
 #recentRides a{color:var(--trail);border:1px solid var(--edge)}
 #recentRides div{margin-bottom:10px}
 #recentRides strong{font:600 14px system-ui}
@@ -33,7 +32,7 @@ body:has(.desk-nav){padding-left:192px}
 @media(max-width:700px){
 .desk-nav{flex-wrap:nowrap;overflow:auto;margin:10px;width:calc(100% - 20px)}
 .desk-nav :is(a,button){white-space:nowrap;flex:none}
-.find-ride,.ride-limits{justify-content:center;gap:10px}
+.ride-limits{justify-content:center;gap:10px}
 .ride-limits label{flex-wrap:wrap}
 .home-hero .hero-v3-actions{flex-wrap:wrap}
 }
@@ -45,3 +44,20 @@ body:has(.desk-nav){padding-left:192px}
 html[data-theme=light] #mobileFleetToolbar{background:#fff;color:#172134;border-color:#d7dce6}
 html[data-theme=light] #mobileFleetToolbar :is(button,small,strong,a){color:#172134}
 @media(max-width:430px){#mobileFleetToolbar .mobile-fleet-control-icon{display:none}}
+
+/* Keep the homepage search independent of the global full-width form buttons. */
+.hero-v3-copy{container-type:inline-size;min-width:0}
+.hero-v3-copy #homeHeroTitle{font-size:clamp(1.55rem,8.1cqi,3.7rem);line-height:1.08;letter-spacing:-.045em}
+.hero-v3-copy .find-ride,.hero-v3-copy .ride-links{width:min(100%,450px);margin-inline:0}
+.hero-v3-copy .find-ride{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:6px;padding:5px;margin-block:24px 0;background:var(--tile);border:1px solid var(--edge);border-radius:18px;box-shadow:0 10px 28px #05091718}
+.find-ride label{display:grid;min-width:0;gap:1px;text-align:left;padding:4px 8px;font:600 12px/1.3 system-ui;color:var(--trail)}
+.hero-v3-copy #rideBudget{display:block;width:100%;min-width:0;min-height:0;height:26px;padding:0;margin:0;border:0!important;border-radius:4px;background:var(--tile)!important;color:var(--ink)!important;box-shadow:none!important;font:600 15px/1.3 system-ui;cursor:pointer}
+.hero-v3-copy .find-ride button{display:flex;align-items:center;justify-content:center;gap:10px;margin:0;width:100%;min-width:0;padding:8px 4px;border:none;border-radius:13px;background:#ff812b;color:#171109;font:700 16px/1.3 system-ui;cursor:pointer}
+.find-ride button span{font-size:21px}
+.hero-v3-copy .find-ride button:hover{background:#ff9d57}
+.hero-v3-copy .ride-links{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:3px 4px;background:transparent}
+.ride-links a{display:inline-flex;align-items:center;min-height:44px;font:600 clamp(12px,3.5cqi,14px)/1.4 system-ui;color:var(--ink);opacity:.85;text-decoration:none}
+.ride-links a:hover{color:var(--trail);opacity:1}
+.hero-v3-copy :is(a,button,select):focus-visible{outline:2px solid var(--trail);outline-offset:3px}
+@media(max-width:980px){.hero-v3-copy .find-ride,.hero-v3-copy .ride-links{margin-inline:auto}}
+@container(max-width:340px){.find-ride button span{display:none}.hero-v3-copy .find-ride button{font-size:14px}.hero-v3-copy #rideBudget{font-size:13px}.find-ride label{padding-inline:4px}}

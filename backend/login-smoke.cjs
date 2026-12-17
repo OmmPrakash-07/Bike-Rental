@@ -80,6 +80,15 @@ async function exercise(browser, width, admin) {
       assert.equal(await page.evaluate(()=>changeControls({status:'APPROVED'})),'');
       assert.match(await page.evaluate(()=>changeControls({status:'PENDING',id:1,date:localToday()})),/Save date/);
       await page.goto(origin+'/index.html',{waitUntil:'domcontentloaded'});
+      await page.evaluate(()=>document.fonts.ready);
+      const bounds=await page.locator('.find-ride').evaluate(form=>{
+        const a=form.querySelector('select').getBoundingClientRect();
+        const b=form.querySelector('button').getBoundingClientRect();
+        const box=form.getBoundingClientRect();
+        return box.height<=90 && box.left>=0 && box.right<=innerWidth && a.right<=b.left &&
+          a.top<b.bottom && b.top<a.bottom && form.scrollWidth<=form.clientWidth+1;
+      });
+      assert.ok(bounds,'Budget and search should fit one row at '+width);
       await page.selectOption('.find-ride select','500');
       await page.click('.find-ride button');
       await page.waitForURL('**/vehicles.html?budget=500');
