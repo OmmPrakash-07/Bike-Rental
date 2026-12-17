@@ -51,6 +51,14 @@ async function exercise(browser, width, admin) {
       await page.keyboard.press('Escape');
       await page.locator('#sessionPanel summary').click();
       await page.waitForSelector('#factorSetup:not([hidden])');
+      await page.fill('#factorSetup input','fixture-only');
+      await page.click('#factorSetup button');
+      await page.waitForSelector('#factorQR:visible');
+      assert.ok(await page.locator('#factorQR').evaluate(c=>{
+        const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+        return c.width===c.height && pixels[0]===255 && pixels.some((v,i)=>i%4===0 && v===0);
+      }));
+      assert.ok(await page.isVisible('#factorSecret'));
       await page.waitForSelector('#sessionEvents li');
       await page.locator('#sessionPanel summary').click();
       await page.locator('.desk-nav a[href="#business"]').click();

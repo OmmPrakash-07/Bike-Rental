@@ -71,6 +71,37 @@
     el('factorStatus').textContent=data.enabled?'Authenticator enabled':'Authenticator not set up';
     el('factorSetup').hidden=data.enabled;
   }).catch(fail);
+  const canvas=el('factorQR');
+  let setupTimer;
+  function clearSetup(){
+    clearTimeout(setupTimer);
+    canvas.width=0;
+    canvas.hidden=el('scanHint').hidden=true;
+    el('factorVerify').reset();
+    el('factorVerify').hidden=true;
+    el('factorSecret').textContent=el('factorRecovery').textContent='';
+  }
+  window.addEventListener('pagehide',()=>{
+    if(!el('factorVerify').hidden){
+      clearSetup();
+      el('factorSetup').hidden=false;
+    }
+  });
+  function drawSetupQR(secret){
+    const qr=window.qrcode(0,'M');
+    qr.addData('otpauth://totp/BikeRental:Admin?secret='+encodeURIComponent(secret)+'&issuer=BikeRental&algorithm=SHA1&digits=6&period=30');
+    qr.make();
+    const size=qr.getModuleCount(), scale=8, margin=4;
+    canvas.width=canvas.height=(size+2*margin)*scale;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='white';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='black';
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+      if(qr.isDark(y,x))ctx.fillRect((x+margin)*scale,(y+margin)*scale,scale,scale);
+    }
+    canvas.hidden=el('scanHint').hidden=false;
+  }
   el('factorSetup').onsubmit=async event=>{
     event.preventDefault();
     const form=event.target, password=form.elements.password.value;
@@ -78,11 +109,12 @@
     try{
       const data=await api('admin/setup',{password});
       form.hidden=true;
+      try{drawSetupQR(data.secret)}catch{canvas.width=0} // Manual entry remains available.
       el('factorSecret').textContent=data.secret;
       el('factorRecovery').textContent=data.recovery;
       el('factorVerify').hidden=false;
       message.textContent='';
-      setTimeout(()=>{el('factorVerify').reset();el('factorVerify').hidden=true;el('factorSecret').textContent=el('factorRecovery').textContent='';form.hidden=false},600000);
+      setupTimer=setTimeout(()=>{clearSetup();form.hidden=false},600000);
     }catch(e){fail(e)}
     finally{form.querySelector('button').disabled=false}
   };
@@ -90,6 +122,7 @@
     event.preventDefault();
     try{
       await api('admin/confirm',{code:event.target.elements.code.value.trim()});
+      clearSetup();
       alert('Authenticator enabled. Sign in with the next code.');
       leave();
     }catch(e){fail(e)}

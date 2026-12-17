@@ -634,7 +634,9 @@
       <button type="submit">Set up authenticator</button>
     </form>
     <form id="factorVerify" hidden>
-      <p>In your authenticator app add BikeRental as a time-based account. Enter this setup key within 10 minutes.</p>
+      <p id="scanHint" hidden>In your authenticator app, tap + and scan this QR code. Keep it private.</p>
+      <canvas hidden id="factorQR" role="img" aria-label="BikeRental admin authenticator setup QR code"></canvas>
+      <p>For manual setup, add BikeRental as a time-based account with this key. Finish setup within 10 minutes.</p>
       <code id="factorSecret"></code>
       <p>Save this single-use recovery code privately. Using it with your password disables 2FA and signs out existing sessions.</p>
       <code id="factorRecovery"></code>
@@ -1465,6 +1467,7 @@
 
 <script src="lifecycle.js"></script>
 <script src="dashboard.js"></script>
+<script src="qrcode.js"></script>
 <script src="sessions.js"></script>
 </body>
 
