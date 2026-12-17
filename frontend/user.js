@@ -56,6 +56,8 @@ function clearUserSession() {
   localStorage.removeItem(USER_TOKEN_KEY);
   localStorage.removeItem(USER_PROFILE_KEY);
   currentUser = null;
+  lastBookings='';
+  rideDashboard.clear(true);
 }
 
 async function authFetch(url, options = {}) {
@@ -1046,6 +1048,7 @@ async function loadBikes({ quiet = false } = {}) {
     bikes=fresh;
     if (!Array.isArray(bikes)) bikes = [];
     tripFilter.refresh();
+    rideDashboard.update();
     rideHelper.ready(true);
     renderBikes();
     rides.refresh(quiet);
@@ -2442,6 +2445,7 @@ async function loadMyBookings(quiet=false) {
 
   const list = document.getElementById("myBookingsList");
   const owner=userToken(), request=++bookingRequest;
+  if (!quiet) rideDashboard.clear();
   if (!quiet) list.innerHTML =
     `<div class="lookup-loading">Loading your bookings…</div>`;
 
@@ -2458,14 +2462,10 @@ async function loadMyBookings(quiet=false) {
     const bookings = await res.json();
     if(request!==bookingRequest || owner!==userToken()) return;
     const snapshot=JSON.stringify(bookings);
-    if(quiet && (editingBooking() || snapshot===lastBookings)) return;
+    if(quiet && editingBooking()) return;
+    if(quiet && snapshot===lastBookings && !document.getElementById('rideDashboard').hidden){rideDashboard.update();return;}
     lastBookings=snapshot;
-    if (!bookings.length) {
-      list.innerHTML =
-        `<div class="empty-state compact-empty">You have no bookings yet.</div>`;
-      return;
-    }
-
+    bookings.sort(rideDashboard.sort);
     list.innerHTML = bookings
       .map((booking) => {
         const rentalType = String(
@@ -2542,6 +2542,7 @@ async function loadMyBookings(quiet=false) {
           </article>`;
       })
       .join("");
+    rideDashboard.show(bookings);
   } catch (error) {
     if(quiet || request!==bookingRequest || owner!==userToken()) return;
     list.innerHTML = `
@@ -2784,7 +2785,7 @@ Promise.all([loadBikes(), restoreUserSession()]);
 
 function syncRideStatus(){
   if(document.hidden || !currentUser || editingBooking()) return;
-  const box=document.getElementById('myBookingsList')?.getBoundingClientRect();
+  const box=document.getElementById('myBookingsContent')?.getBoundingClientRect();
   if(box && box.bottom>0 && box.top<innerHeight) loadMyBookings(true);
 }
 setInterval(syncRideStatus,30000);

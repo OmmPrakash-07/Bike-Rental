@@ -78,6 +78,7 @@ const rides = (() => {
       try { localStorage.setItem('ride.saved',JSON.stringify([...saved])); }
       catch {showToast('Saved for this visit only.','error')}
       if(onlySaved) renderBikes();
+      rideDashboard.update();
     }
     update();
   });
@@ -105,14 +106,19 @@ const rides = (() => {
       } catch(err){form.querySelector('[role=alert]').textContent=err.message;button.disabled=false}
     };
   }
-  function actions(b) {
+  function finishedRide(b) {
     const finished=b.status==='COMPLETED'||(b.status==='APPROVED'&&b.paidAt&&!b.pickedUpAt&&Date.parse(b.endDateTime+'+05:30')<=Date.now());
+    return finished;
+  }
+  function canReview(b){return !!b.bikeId && !b.rideRating && finishedRide(b)}
+  function actions(b){
+    const finished=finishedRide(b);
     return explore.timeline(b)+'<div class="ride-tools">'+
       ((finished||['EXPIRED','CANCELLED','REJECTED'].includes(b.status))&&b.bikeId?'<button class="ride-btn" type="button" onclick="openBookingModal('+Number(b.bikeId)+')">Book again</button>':'')+
-      (b.rideRating?'★ '+Number(b.rideRating)+'/5':finished&&b.bikeId?'<button class="ride-btn" onclick="rides.review('+Number(b.id)+')">Rate ride</button>':'')+
+      (b.rideRating?'★ '+Number(b.rideRating)+'/5':canReview(b)?'<button class="ride-btn" onclick="rides.review('+Number(b.id)+')">Rate ride</button>':'')+
       '<button class="ride-btn" onclick="downloadBooking('+Number(b.id)+',this)">'+(b.paidAt?'Invoice PDF':'Booking PDF')+'</button></div>';
   }
-  return {reset:()=>{onlySaved=false},actions, review,refresh,update, matches:id=>!onlySaved||saved.has(id),sync(){
+  return {isSaved:id=>saved.has(id),canReview,reset:()=>{onlySaved=false},actions, review,refresh,update, matches:id=>!onlySaved||saved.has(id),sync(){
     for(const id of compare) if(!bikes.some(b=>b.id===id)) compare.delete(id);
     update();
   }};
