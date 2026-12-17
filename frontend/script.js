@@ -103,7 +103,7 @@ async function adminFetch(
         );
 
         window.location.href =
-            "login.html";
+            "account.html?mode=admin";
     }
 
     return response;
@@ -4219,7 +4219,7 @@ function logout() {
     );
 
     window.location.href =
-        "login.html";
+        "account.html?mode=admin";
 }
 
 

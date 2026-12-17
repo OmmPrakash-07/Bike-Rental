@@ -10,7 +10,7 @@
     <script src="theme.js"></script>
     <link rel="stylesheet" href="access.css">
 <link rel="stylesheet" href="sessions.css">
-</head>
+<meta name="robots" content="noindex"><link rel="icon" href="/ride-192.png"><link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
 <main class="account-page">
     <section class="account-card" aria-labelledby="accountTitle">
@@ -50,6 +50,10 @@
     <details id="sessionPanel" class="insights">
       <summary>Account security &amp; sessions</summary>
       
+      <h3>Booking alerts</h3>
+      <p>Get a generic notification when your bookings change. Alerts may be delayed and stay on after local logout. Use only on a personal device.</p>
+      <button type="button" id="alertToggle" disabled>Enable booking alerts</button>
+      <p id="alertMessage" role="status"></p>
       <p>Recent sign-ins · up to 20 in the last 30 days</p>
       <ul id="sessionEvents"></ul>
       <p>Automatic sign-out on this device after 60 idle minutes.</p>
@@ -173,5 +177,6 @@
 <script src="account.js"></script>
 <script src="login.js"></script>
 <script src="sessions.js"></script>
+<script src="/alerts.js"></script>
 </body>
 </html>

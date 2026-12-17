@@ -11,6 +11,11 @@
     <script src="theme.js"></script>
 <link rel="preconnect" href="https://res.cloudinary.com">
     <link rel="preconnect" href="https://bike-rental-backend-ew5g.onrender.com">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/ride-192.png">
+<link rel="apple-touch-icon" href="/ride-192.png">
+<link rel="stylesheet" href="/public.css">
+<script defer src="/install.js"></script>
 </head>
 
 <body class="vehicle-details-page">
@@ -249,7 +254,15 @@
     <footer>
         <div class="logo">Bike<span>Rental</span></div>
         <div>Simple bike rental management project.</div>
-    </footer>
+    <nav class="site-links" aria-label="Site information">
+<a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+<button type="button" data-install hidden>Install options</button></nav>
+<dialog id="installGuide" aria-labelledby="installHeading">
+<h2 id="installHeading">Add BikeRental</h2>
+<p>On iPhone or iPad, open this page in Safari, tap Share and choose Add to Home Screen.</p>
+<p>On Android or desktop, look for Install app or Add to Home screen in your browser menu. Options depend on your browser.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+</footer>
 
     <script src="config.js"></script>
     <script src="ride-summary.js"></script>

@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "BikeRental",
+  "short_name": "BikeRental",
+  "description": "Find bikes and scooters, request a ride and manage your bookings.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a101e",
+  "theme_color": "#0a101e",
+  "icons": [
+    {"src": "/ride-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/ride-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/ride-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Browse vehicles", "url": "/vehicles.html"},
+    {"name": "My bookings", "url": "/vehicles.html#my-bookings"}
+  ]
+}

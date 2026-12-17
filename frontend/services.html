@@ -13,7 +13,7 @@
     <meta property="og:title" content="Rental Services | BikeRental">
     <meta property="og:description" content="Explore bike rental options and learn how bookings, pickup and payment work at BikeRental.">
     <meta property="og:url" content="https://bike-rental-phi.vercel.app/services.html">
-    <meta property="og:image" content="https://bike-rental-phi.vercel.app/images/bmw_s1000rr_cutout.png">
+    <meta property="og:image" content="https://bike-rental-phi.vercel.app/share.png">
     <meta name="twitter:card" content="summary_large_image">
 
     <style>
@@ -1266,6 +1266,11 @@
     </style>
     <link rel="stylesheet" href="ride.css">
     <script src="theme.js"></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/ride-192.png">
+<link rel="apple-touch-icon" href="/ride-192.png">
+<link rel="stylesheet" href="/public.css">
+<script defer src="/install.js"></script>
 </head>
 
 <body>
@@ -1811,7 +1816,15 @@
             Simple, secure bike rental.
         </span>
 
-    </footer>
+    <nav class="site-links" aria-label="Site information">
+<a href="about.html">About</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+<button type="button" data-install hidden>Install options</button></nav>
+<dialog id="installGuide" aria-labelledby="installHeading">
+<h2 id="installHeading">Add BikeRental</h2>
+<p>On iPhone or iPad, open this page in Safari, tap Share and choose Add to Home Screen.</p>
+<p>On Android or desktop, look for Install app or Add to Home screen in your browser menu. Options depend on your browser.</p>
+<form method="dialog"><button>Close</button></form></dialog>
+</footer>
 
     <script src="config.js"></script>
     <script>
