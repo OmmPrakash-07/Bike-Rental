@@ -137,17 +137,26 @@ public class BookingController {
         return service.reschedule(id,userId(jwt),change.date(),change.previousDate());
     }
 
+    private org.springframework.http.ResponseEntity<?> handover(java.util.function.Supplier<Booking> action) {
+        try {
+            return org.springframework.http.ResponseEntity.ok(action.get());
+        } catch (org.springframework.web.server.ResponseStatusException ex) {
+            if (ex.getStatusCode().value()!=409 || ex.getReason()==null) throw ex;
+            return org.springframework.http.ResponseEntity.status(409).body(java.util.Map.of("message",ex.getReason()));
+        }
+    }
+
     @PutMapping("/manage/{id}/pickup")
-    public Booking pickup(@PathVariable Long id, @RequestBody Cash cash) {
-        return service.pickup(id,cash.amount());
+    public org.springframework.http.ResponseEntity<?> pickup(@PathVariable Long id, @RequestBody Cash cash) {
+        return handover(() -> service.pickup(id,cash.amount()));
     }
 
     @PutMapping("/manage/{id}/return")
-    public Booking finish(@PathVariable Long id, @RequestBody Cash cash) {
-        return service.finish(id,cash.amount());
+    public org.springframework.http.ResponseEntity<?> finish(@PathVariable Long id, @RequestBody Cash cash) {
+        return handover(() -> service.finish(id,cash.amount()));
     }
 
     @PutMapping("/manage/{id}/refund")
-    public Booking refund(@PathVariable Long id) { return service.refund(id); }
+    public org.springframework.http.ResponseEntity<?> refund(@PathVariable Long id) { return handover(() -> service.refund(id)); }
 
 }

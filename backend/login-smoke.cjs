@@ -45,6 +45,14 @@ async function exercise(browser, width, admin) {
         bookingsCache.push({id:998,endDateTime:'2020-01-01T00:00:00'});
         manageTrip(998,'return');
       });
+      const windows=await page.evaluate(()=>{
+        const trip={startDateTime:'2026-12-18T10:00:00',endDateTime:'2026-12-18T15:00:00'};
+        return ['09:29','09:30','10:00','15:00'].map(t=>{
+          const hint=pickupHint(trip,Date.parse('2026-12-18T'+t+':00+05:30'));
+          return hint.blocked?'blocked':hint.early?'early':'regular';
+        });
+      });
+      assert.deepEqual(windows,['blocked','early','regular','blocked']);
       await page.fill('dialog.trip-panel input[name=rate]','50');
       assert.match(await page.innerText('dialog.trip-panel output'),/Estimate ₹[1-9]/);
       assert.equal(await page.inputValue('dialog.trip-panel input[name=amount]'),'0');
@@ -163,6 +171,8 @@ async function exercise(browser, width, admin) {
       await page.fill('#tripLength','3');
       await page.click('#tripFilter button[type=submit]');
       await page.waitForFunction(()=>document.querySelector('#tripResult').textContent.includes('retry'));
+      assert.match(await page.evaluate(()=>rides.actions({id:1,bikeId:2,status:'COMPLETED'})),/Rate ride/);
+      assert.match(await page.evaluate(()=>tripHistory({returnedAt:'2026-12-18T14:00',depositRupees:100})),/refund pending/);
       await page.click('#tripClear');
       assert.equal(await page.evaluate(()=>filteredVehicles().length),2);
       await page.goto(origin+'/account.html');

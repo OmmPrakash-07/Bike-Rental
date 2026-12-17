@@ -2435,12 +2435,14 @@ function statusClass(status) {
   return String(status || "").toLowerCase();
 }
 
-async function loadMyBookings() {
+let bookingRequest=0, lastBookings='';
+const editingBooking=()=>document.querySelector('#myBookingsList details[open], #myBookingsList input:focus, #myBookingsList button:disabled.cancel-request, dialog[open]');
+async function loadMyBookings(quiet=false) {
   if (!currentUser || !userToken()) return;
 
   const list = document.getElementById("myBookingsList");
-
-  list.innerHTML =
+  const owner=userToken(), request=++bookingRequest;
+  if (!quiet) list.innerHTML =
     `<div class="lookup-loading">Loading your bookings…</div>`;
 
   try {
@@ -2454,7 +2456,10 @@ async function loadMyBookings() {
     }
 
     const bookings = await res.json();
-
+    if(request!==bookingRequest || owner!==userToken()) return;
+    const snapshot=JSON.stringify(bookings);
+    if(quiet && (editingBooking() || snapshot===lastBookings)) return;
+    lastBookings=snapshot;
     if (!bookings.length) {
       list.innerHTML =
         `<div class="empty-state compact-empty">You have no bookings yet.</div>`;
@@ -2538,6 +2543,7 @@ async function loadMyBookings() {
       })
       .join("");
   } catch (error) {
+    if(quiet || request!==bookingRequest || owner!==userToken()) return;
     list.innerHTML = `
       <div class="empty-state error-state">
         <strong>Could not load your bookings.</strong>
@@ -2775,3 +2781,11 @@ document.addEventListener("keydown", (event) => {
 });
 
 Promise.all([loadBikes(), restoreUserSession()]);
+
+function syncRideStatus(){
+  if(document.hidden || !currentUser || editingBooking()) return;
+  const box=document.getElementById('myBookingsList')?.getBoundingClientRect();
+  if(box && box.bottom>0 && box.top<innerHeight) loadMyBookings(true);
+}
+setInterval(syncRideStatus,30000);
+document.addEventListener('visibilitychange',syncRideStatus);
