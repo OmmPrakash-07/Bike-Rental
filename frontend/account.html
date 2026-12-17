@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="ride.css">
     <script src="theme.js"></script>
     <link rel="stylesheet" href="access.css">
+<link rel="stylesheet" href="sessions.css">
 </head>
 <body>
 <main class="account-page">
@@ -36,6 +37,8 @@
                 <small id="passwordError" class="field-error" aria-live="polite"></small>
             </div>
 
+            <label for="adminCodeInput">Authenticator or recovery code (if enabled)</label>
+            <input type="password" autocomplete="one-time-code" maxlength="32" id="adminCodeInput" placeholder="Leave blank if not set up">
             <div id="loginError" class="auth-error" hidden aria-live="polite"></div>
             <button id="loginButton" class="submit-button" type="submit">Log in as admin</button>
         <p class="role-foot"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 6v5q0 7 8.5 11 8.5-4 8.5-11V6Z"/></svg> Authorized staff only</p></form>
@@ -43,7 +46,17 @@
             <span>Signed in as</span>
             <strong id="signedInName"></strong>
             <small id="signedInEmail"></small>
-            <div class="signed-actions">
+            <p role="alert" id="sessionWarning" hidden></p>
+    <details id="sessionPanel" class="insights">
+      <summary>Account security &amp; sessions</summary>
+      
+      <p>Recent sign-ins · up to 20 in the last 30 days</p>
+      <ul id="sessionEvents"></ul>
+      <p>Automatic sign-out on this device after 60 idle minutes.</p>
+      <button type="button" id="signOutEverywhere">Sign out everywhere</button>
+      <p id="sessionMessage" role="status"></p>
+    </details>
+    <div class="signed-actions">
                 <a class="primary-link" href="vehicles.html">Continue to vehicles</a>
                 <button id="accountLogoutButton" class="secondary-button" type="button">Logout</button>
             </div>
@@ -159,5 +172,6 @@
 <script src="config.js"></script>
 <script src="account.js"></script>
 <script src="login.js"></script>
+<script src="sessions.js"></script>
 </body>
 </html>

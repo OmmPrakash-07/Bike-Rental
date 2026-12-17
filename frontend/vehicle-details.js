@@ -687,7 +687,9 @@ function renderDetailBike(bike) {
   const category = detailCategory(bike);
   const fuel = detailFuel(bike);
 
-  const imageUrl = detailImageSrc(bike.imageUrl);
+  const imageUrl = detailImageSrc(bike.imageUrl).replace(
+    /^(https:\/\/res\.cloudinary\.com\/[\w-]+\/image\/upload\/)(?=v\d+\/)/,
+    "$1f_auto,q_auto,c_limit,w_1280/");
 
   applyVehicleDetailImage(
     imageUrl,

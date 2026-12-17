@@ -19,12 +19,15 @@ const rides = (() => {
     if (!list.length) return 'No reviews yet';
     return '★ ' + (list.reduce((n,r)=>n+r.rating,0)/list.length).toFixed(1) + ' ('+list.length+')';
   }
-  async function refresh() {
+  let reviewExpiry=0;
+  async function refresh(force=false) {
+    if(!force && reviews && Date.now()<reviewExpiry){update();return;}
     try {
       const response = await fetch(BOOKING_API+'/reviews',{cache:'no-store'});
       if (!response.ok) throw Error();
       reviews = await response.json();
       if (!Array.isArray(reviews)) reviews = null;
+      else reviewExpiry=Date.now()+60000;
     } catch { reviews = null; }
     update();
   }
@@ -98,7 +101,7 @@ const rides = (() => {
         if(!res.ok) throw Error(res.status===409?'Already reviewed or ride not finished.':await errorMessage(res));
         if(dialog.contains(form)) dialog.close();
         showToast('Review published');
-        await Promise.all([refresh(),loadMyBookings()]);
+        await Promise.all([refresh(true),loadMyBookings()]);
       } catch(err){form.querySelector('[role=alert]').textContent=err.message;button.disabled=false}
     };
   }

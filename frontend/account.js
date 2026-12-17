@@ -28,6 +28,7 @@ function authError(message = "", type = "error") {
 }
 
 function saveSession(auth) {
+    localStorage.setItem(TOKEN_KEY+".activity",Date.now());
     localStorage.setItem(TOKEN_KEY, auth.token);
     if (auth.user) localStorage.setItem(PROFILE_KEY, JSON.stringify(auth.user));
 }

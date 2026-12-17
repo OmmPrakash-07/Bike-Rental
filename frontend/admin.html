@@ -464,6 +464,7 @@
 </style><link rel="stylesheet" href="lifecycle.css">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="discover.css">
+<link rel="stylesheet" href="sessions.css">
 </head>
 
 <body>
@@ -624,6 +625,29 @@
         <div id="insightsBody" aria-live="polite">Loading bookings…</div>
     </section>
 
+    <p role="alert" id="sessionWarning" hidden></p>
+    <details id="sessionPanel" class="insights">
+      <summary>Account security &amp; sessions</summary>
+      <h3 id="factorStatus">Checking authenticator…</h3>
+    <form id="factorSetup" hidden>
+      <label>Current admin password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit">Set up authenticator</button>
+    </form>
+    <form id="factorVerify" hidden>
+      <p>In your authenticator app add BikeRental as a time-based account. Enter this setup key within 10 minutes.</p>
+      <code id="factorSecret"></code>
+      <p>Save this single-use recovery code privately. Using it with your password disables 2FA and signs out existing sessions.</p>
+      <code id="factorRecovery"></code>
+      <label><input type="checkbox" required> I saved the recovery code</label>
+      <label>Current six-digit code<input name="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" required></label>
+      <button type="submit">Verify and enable</button>
+    </form>
+      <p>Recent sign-ins · up to 20 in the last 30 days</p>
+      <ul id="sessionEvents"></ul>
+      <p>Automatic sign-out on this device after 15 idle minutes.</p>
+      <button type="button" id="signOutEverywhere">Sign out everywhere</button>
+      <p id="sessionMessage" role="status"></p>
+    </details>
     <details class="insights operations" id="business">
       <summary>Business dashboard · Reports &amp; customer access</summary>
       <div class="ops-row">
@@ -1441,6 +1465,7 @@
 
 <script src="lifecycle.js"></script>
 <script src="dashboard.js"></script>
+<script src="sessions.js"></script>
 </body>
 
 </html>

@@ -119,7 +119,12 @@ class RentalFlowTest {
         api("POST","user-auth/reset-password",null,reset,400);
         api("GET","bookings/my",token,null,401);
         api("POST","user-auth/login",null,Map.of("email",email,"password","Fixture12345"),401);
-        api("POST","user-auth/login",null,Map.of("email",email,"password",password),200);
+        String fresh=api("POST","user-auth/login",null,Map.of("email",email,"password",password),200).get("token").asString();
+        var events=api("GET","access/history",fresh,null,200);
+        assertTrue(events.get(0).get("success").asBoolean());
+        assertFalse(events.get(1).get("success").asBoolean());
+        api("POST","access/revoke",fresh,Map.of(),200);
+        api("GET","access/history",fresh,null,401);
     }
 
     @Test void cancelReleasesSlot() throws Exception {
@@ -282,6 +287,7 @@ class RentalFlowTest {
         var day=LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));
         String base="bookings/manage/dashboard", report=base+"?month="+java.time.YearMonth.from(day);
         api("GET",report,customer,null,403);
+        api("GET","access/admin/status",customer,null,403);
         long bike=api("POST","bikes",manager,Map.of("name","Ledger bike","type","Bike","modelYear",2024,
                 "fuelType","PETROL","pricePerDay",600,"pricePerHour",90),200).get("id").asLong();
         var expense=Map.of("category","FUEL","day",day.toString(),"cost",201.75,"litres",2,"vehicleId",bike,"note","Fill");
@@ -305,5 +311,34 @@ class RentalFlowTest {
         api("POST","bookings",customer,Map.of("bikeId",bike,"date",day.plusDays(9).toString(),"rentalType","DAILY","durationDays",1),409);
         api("PUT",access,manager,Map.of("blocked",false,"reason","Review complete"),200);
         api("PUT",path+"/reschedule",customer,change,200);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired bikerental.security.AdminGuard guard;
+    @Test void authenticatorLifecycle() throws Exception {
+        assertEquals("287082",bikerental.security.AdminGuard.otp("12345678901234567890".getBytes(),1));
+        var pending=guard.setup("fixture-only");
+        String key=pending.get("secret");
+        byte[] seed=new byte[20];
+        int offset=0;
+        for(char c:key.toCharArray()) {
+            int x="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c);
+            for(int i=4;i>=0;i--,offset++) seed[offset/8]|=((x>>i)&1)<<(7-offset%8);
+        }
+        long step=java.time.Instant.now().getEpochSecond()/30;
+        String code=bikerental.security.AdminGuard.otp(seed,step);
+        String recovery=pending.get("recovery");
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,()->guard.confirm("bad"));
+        guard.confirm(code);
+        try {
+            assertEquals(-1,guard.login(true,null));
+            assertEquals(-1,guard.login(true,code));
+            assertTrue(guard.login(true,bikerental.security.AdminGuard.otp(seed,step+1))>=0);
+            assertEquals(-1,guard.login(false,recovery));
+        } finally {
+            long version=guard.login(true,recovery);
+            assertTrue(version>=0);
+            guard.revoke();
+            assertFalse(guard.valid(version));
+        }
     }
 }

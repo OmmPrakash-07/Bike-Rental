@@ -41,17 +41,19 @@ async function login(event) {
         const res = await fetch(`${API_BASE}/api/auth/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password, code:document.getElementById("adminCodeInput").value.trim() })
         });
-        if (!res.ok) { setLoginError(await responseError(res)); return; }
+        if (!res.ok) { setLoginError(res.status===401?"Check your username, password and authenticator code.":await responseError(res)); return; }
         const auth = await res.json();
         if (!auth.token || auth.role !== "ADMIN") { setLoginError("Admin login response is invalid."); return; }
+        localStorage.setItem(ADMIN_TOKEN_KEY+".activity",Date.now());
         localStorage.setItem(ADMIN_TOKEN_KEY, auth.token);
         window.location.href = "admin.html";
     } catch (error) {
         console.error(error);
         setLoginError("Backend is not reachable. Check the API URL and deployment status.");
     } finally {
+        document.getElementById("adminCodeInput").value="";
         button.disabled = false; button.textContent = "Log in as admin"; document.getElementById("authTabs").inert=false;
     }
 }

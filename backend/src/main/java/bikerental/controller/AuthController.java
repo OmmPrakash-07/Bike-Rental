@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import bikerental.dto.AuthResponse;
-import bikerental.model.Admin;
+import bikerental.security.AdminGuard;
 import bikerental.security.JwtTokenService;
 
 @RestController
@@ -28,29 +28,33 @@ public class AuthController {
     private final AuthLimits limits = new AuthLimits();
     private final JwtTokenService tokenService;
 
-    public AuthController(JwtTokenService tokenService) {
+    public record Credentials(String username,String password,String code) {}
+    private final AdminGuard guard;
+    public AuthController(JwtTokenService tokenService,AdminGuard guard) {
+        this.guard=guard;
         this.tokenService = tokenService;
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody(required = false) Admin admin) {
+    public AuthResponse login(@RequestBody(required = false) Credentials admin) {
         if (isBlank(adminUsername) || isBlank(adminPassword)) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Admin login is not configured");
         }
 
-        if (admin == null || isBlank(admin.getUsername()) || admin.getPassword() == null) {
+        if (admin == null || isBlank(admin.username()) || admin.password() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Username and password are required");
         }
 
-        limits.check("admin", admin.getUsername(), 12);
-        boolean usernameMatches = secureEquals(adminUsername, admin.getUsername());
-        boolean passwordMatches = secureEquals(adminPassword, admin.getPassword());
+        limits.check("admin", admin.username(), 12);
+        boolean usernameMatches = secureEquals(adminUsername, admin.username());
+        boolean passwordMatches = secureEquals(adminPassword, admin.password());
 
-        if (!usernameMatches || !passwordMatches) {
+        long generation=usernameMatches ? guard.login(passwordMatches,admin.code()) : -1;
+        if (generation<0) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
         }
 
-        return tokenService.createAdminToken();
+        return tokenService.createAdminToken(generation);
     }
 
     private static boolean isBlank(String value) {
