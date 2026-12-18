@@ -2419,10 +2419,12 @@ function paymentNote(booking) {
 }
 
 async function cancelRequest(id, button) {
-  if (!confirm(`Cancel request #${id}? This will release the reserved time.`)) return;
+  const reason=prompt("Release this slot? Enter an optional reason (240 characters). OK confirms cancellation.","");
+  if(reason===null)return;
+  if(reason.length>240)return showToast("Use 240 characters or fewer.","error");
   button.disabled = true;
   try {
-    const res = await authFetch(`${BOOKING_API}/${id}/cancel`, { method: "PUT" });
+    const res = await authFetch(`${BOOKING_API}/${id}/cancel`, { method: "PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({reason}) });
     if (!res.ok) throw new Error(await errorMessage(res));
     showToast("Request cancelled. No payment is due.", "success");
   } catch (error) {
@@ -2528,7 +2530,7 @@ async function loadMyBookings(quiet=false) {
 
             <p class="payment-note">${paymentNote(booking)}</p>
             ${booking.discountAmount ? `<p class="payment-note">Saved ₹${Number(booking.discountAmount).toFixed(2)} with ${escapeHtml(booking.couponCode)}</p>` : ""}
-            ${tripHistory(booking)}${changeControls(booking)}
+            ${tripHistory(booking)}${tripOptions(booking,false)}${changeControls(booking)}
             ${rides.actions(booking)}
             ${booking.status === "PENDING" ? `<button type="button" class="cancel-request" onclick="cancelRequest(${Number(booking.id)}, this)">Cancel request</button>` : ""}
             <button
@@ -2790,3 +2792,4 @@ function syncRideStatus(){
 }
 setInterval(syncRideStatus,30000);
 document.addEventListener('visibilitychange',syncRideStatus);
+

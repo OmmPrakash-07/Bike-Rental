@@ -3854,6 +3854,7 @@ async function loadBookings() {
         bookingsCache =
             await res.json();
         historyLoaded=true;
+        schedule.update(bookingsCache);
 
 
         renderBookings();
@@ -3862,6 +3863,7 @@ async function loadBookings() {
 
     }
     catch (error) {
+        schedule.update(null);
         document.getElementById('fleetAnalysis').textContent='Could not update the analysis. Refresh vehicles and bookings to retry.';
 
 

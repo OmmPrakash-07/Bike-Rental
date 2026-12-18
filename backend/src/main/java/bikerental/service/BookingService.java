@@ -1434,13 +1434,14 @@ public class BookingService {
     }
 
     @Transactional
-    public Booking cancelBooking(Long id, Long userId) {
+    public Booking cancelBooking(Long id, Long userId,String reason) {
         Booking booking = lockedBooking(id);
         if (!userId.equals(booking.getUserId()))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found");
         if (expired(booking,LocalDateTime.now(RENTAL_ZONE)) || !"PENDING".equals(booking.getStatus()))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending requests can be cancelled");
-        booking.setStatus("CANCELLED");
+        if(reason!=null && reason.length()>240) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        booking.cancelWithReason(reason);
         return bookingRepository.save(booking);
     }
 
@@ -1617,6 +1618,7 @@ public class BookingService {
             throw conflict("Record pickup first");
         var now=LocalDateTime.now(RENTAL_ZONE);
         if(amount(fee)>0 && !now.isAfter(getStoredBookingWindow(b).end())) throw conflict("Return is not late");
+        if("PENDING".equals(b.getExtensionStatus())) b.decide(false,null);
         b.finish(now,fee);
         return bookingRepository.save(b);
     }
@@ -1627,6 +1629,35 @@ public class BookingService {
         if(b.getReturnedAt()==null || b.getDepositRefundedAt()!=null || b.getDepositRupees()==null || b.getDepositRupees()<=0)
             throw conflict("No outstanding deposit");
         b.refundDeposit(LocalDateTime.now(RENTAL_ZONE));
+        return bookingRepository.save(b);
+    }
+
+
+    @Transactional
+    public Booking extend(Long id,Long owner,Integer hours,Boolean approve,Integer quote){
+        Booking b=lockedBooking(id);
+        boolean request=owner!=null;
+        if(request){
+            if(!owner.equals(b.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            if(hours==null || hours<1 || hours>24) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            if(b.getExtensionStatus()!=null) throw conflict("Already requested");
+        }else{
+            if(!"PENDING".equals(b.getExtensionStatus()) || approve==null) throw conflict("No pending request");
+            if(!approve){b.decide(false,null);return bookingRepository.save(b);}
+            amount(quote);
+            hours=b.getExtensionHours();
+        }
+        if(!"APPROVED".equals(b.getStatus()) || b.getPickedUpAt()==null || b.getReturnedAt()!=null ||
+            b.getBikeId()==null || b.getEndDateTime()==null || b.getPaidAt()==null)
+            throw conflict("Only a paid active ride can be extended.");
+        ledger.checkRider(b.getUserId());
+        Bike bike=lockBikeById(b.getBikeId());
+        var end=b.getEndDateTime();
+        if(!end.isAfter(LocalDateTime.now(RENTAL_ZONE))) throw conflict("Return deadline passed.");
+        if(!bike.isAvailable() || Boolean.TRUE.equals(bike.getMaintenance()) ||
+           findConflictingBooking(bike,end,end.plusHours(hours),id,ACTIVE_STATUSES)!=null)
+            throw conflict("Vehicle unavailable for the extra hours.");
+        if(request)b.ask(hours); else b.decide(true,quote);
         return bookingRepository.save(b);
     }
 

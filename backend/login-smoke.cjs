@@ -93,6 +93,15 @@ async function exercise(browser, width, admin) {
       assert.match(await page.innerText('#fleetAnalysis'),/Review sentiment/);
       assert.equal(await page.locator('#fleetAnalysis button').count(),0);
       assert.ok(await page.locator('#fleetAnalysis').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await page.click('#tripSchedule summary');
+      await page.evaluate(()=>{
+        const item={id:456,bikeName:'Ride',status:'APPROVED',startDateTime:'2020-01-01T10:00:00',endDateTime:'2020-01-01T11:00:00'};
+        schedule.update([item,{...item,id:457,pickedUpAt:item.startDateTime},{...item,id:458,status:'COMPLETED'}]);
+      });
+      await page.click('#scheduleViews button:last-child');
+      assert.equal(await page.locator('#scheduleRows article').count(),1);
+      assert.match(await page.innerText('#scheduleRows'),/#457/);
+      assert.ok(await page.locator('#tripSchedule').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
       await page.locator('.logout-btn').evaluate(button=>button.click());
       await page.waitForURL('**/account.html?mode=admin',{waitUntil:'domcontentloaded'});
     } else {
@@ -270,3 +279,4 @@ async function testInstall(browser){
     for(const width of [1366,375]) for(const admin of [false,true]) await exercise(browser,width,admin);
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});
+

@@ -465,7 +465,7 @@
 <link rel="stylesheet" href="dashboard.css">
 <link rel="stylesheet" href="discover.css">
 <link rel="stylesheet" href="sessions.css">
-<meta name="robots" content="noindex"><link rel="icon" href="/ride-192.png"></head>
+<meta name="robots" content="noindex"><link rel="icon" href="/ride-192.png"><link rel="stylesheet" href="schedule.css"></head>
 
 <body>
 
@@ -650,7 +650,14 @@
       <button type="button" id="signOutEverywhere">Sign out everywhere</button>
       <p id="sessionMessage" role="status"></p>
     </details>
-    <details class="insights operations" id="business">
+    <details class="insights" id="tripSchedule">
+<summary>Pickup &amp; return calendar <span id="dueBadge" role="status"></span></summary>
+<div class="scheduleHead"><strong>Ride schedule · IST</strong><button type="button" id="scheduleToday">Today</button><input type="date" id="scheduleDate" aria-label="Schedule date"><button type="button" id="scheduleReload">Refresh</button></div>
+<div id="scheduleViews"><button>All</button><button>Pickups</button><button>Returns</button><button>Overdue</button></div>
+<small id="scheduleInfo"></small><div id="scheduleRows" aria-live="polite"></div>
+</details>
+
+<details class="insights operations" id="business">
       <summary>Business dashboard · Reports &amp; customer access</summary>
       <div class="ops-row">
         <label>Report month<input type="month" id="reportMonth" min="2000-01" required></label>
@@ -1463,6 +1470,7 @@
 <script src="revenue.js"></script>
 <script src="operations.js"></script>
 <script src="fleet-analysis.js"></script>
+<script src="schedule.js"></script>
 <script src="script.js"></script>
 
 <script src="lifecycle.js"></script>
