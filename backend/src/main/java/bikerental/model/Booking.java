@@ -294,4 +294,18 @@ public class Booking {
     public void finish(LocalDateTime at,int fee) { returnedAt=at; lateFeeRupees=fee; status="COMPLETED"; }
     public void refundDeposit(LocalDateTime at) { depositRefundedAt=at; }
 
+
+    private String cancellationReason, extensionStatus;
+    private Integer extensionHours, extensionQuote;
+    public String getCancellationReason(){return cancellationReason;}
+    public String getExtensionStatus(){return extensionStatus;}
+    public Integer getExtensionHours(){return extensionHours;}
+    public Integer getExtensionQuote(){return extensionQuote;}
+    public void cancelWithReason(String why){status="CANCELLED";cancellationReason=why;}
+    public void ask(int hours){extensionHours=hours;extensionStatus="PENDING";}
+    public void decide(boolean yes,Integer quote){
+        extensionStatus=yes?"APPROVED":"DECLINED";
+        if(yes){extensionQuote=quote;endDateTime=endDateTime.plusHours(extensionHours);}
+    }
+
 }

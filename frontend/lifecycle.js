@@ -93,7 +93,7 @@ function handoverControls(b) {
     action='refund'; label='Record deposit refund';
   }
   const hint=action==='pickup'?'<small style="display:block" data-window="'+Number(b.id)+'">'+pickupHint(b).text+'</small>':'';
-  return tripHistory(b)+hint+(action?`<button type="button" class="table-btn success" onclick="manageTrip(${Number(b.id)},'${action}')">${label}</button>`:'');
+  return tripHistory(b)+tripOptions(b,true)+hint+(action?`<button type="button" class="table-btn success" onclick="manageTrip(${Number(b.id)},'${action}')">${label}</button>`:'');
 }
 
 if(document.getElementById('business')) setInterval(()=>{
@@ -157,4 +157,113 @@ function manageTrip(id,action) {
     } catch(e) { form.querySelector('[role=alert]').textContent=e.message; busy=false; submit.disabled=false; tick(); }
   };
   dialog.showModal();
+}
+
+
+function tripOptions(b,admin){
+  const id=Number(b.id);
+  let html=b.cancellationReason?'<p>Cancellation reason · '+escapeHtml(b.cancellationReason)+'</p>':'';
+  const button=(label,fn)=>'<button type="button" class="'+(admin?'table-btn success':'btn-secondary')+'" onclick="'+fn+'">'+label+'</button> ';
+  if(b.extensionStatus){
+    html+='<p>Extension · +'+Number(b.extensionHours)+' h · '+escapeHtml(b.extensionStatus)+
+      (b.extensionStatus==='APPROVED'?' · Agreed extra rent ₹'+Number(b.extensionQuote)+' (separate from invoice)':'')+'</p>';
+    if(admin && b.extensionStatus==='PENDING')html+=button('Review extension','rideExtension('+id+',true)');
+  }
+  if(b.pickedUpAt && !b.returnedAt){
+    html+='<p>Return by '+shopStamp(b.endDateTime)+'</p>';
+    if(!admin && b.paidAt && !b.extensionStatus && b.status==='APPROVED' && Date.parse(b.endDateTime+'+05:30')>Date.now())
+      html+=button('Request extension','rideExtension('+id+',false)');
+  }
+  if(admin && ['APPROVED','COMPLETED'].includes(b.status)){
+    html+=button('Pickup checklist','inspectRide('+id+',false)');
+    if(b.pickedUpAt)html+=button('Return checklist','inspectRide('+id+',true)');
+  }
+  return html;
+}
+
+function rideForm(title,fields,save){
+  const d=document.createElement('dialog');
+  d.className='trip-panel';
+  d.setAttribute('aria-label',title);
+  d.innerHTML='<form><h3></h3>'+fields+'<button type="button" data-close>Close</button><p role="alert"></p></form>';
+  d.querySelector('h3').textContent=title;
+  const form=d.querySelector('form');
+  form.querySelector('[data-close]').onclick=()=>d.close();
+  d.onclose=()=>d.remove();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(!save || form.ariaBusy==='true')return;
+    form.ariaBusy='true';
+    const msg=form.querySelector('[role=alert]');
+    msg.textContent='Saving…';
+    try{
+      const response=await save(form.elements,e.submitter);
+      if(!response.ok)throw Error(response.status===409?'This request conflicts with the current schedule or ride status. Refresh and check the booking.':await errorMessage(response));
+      d.close();
+      showToast('Saved');
+      await (typeof loadBookings==='function'?loadBookings():loadMyBookings());
+    }catch(error){msg.textContent=error.message;}
+    finally{form.ariaBusy='false';}
+  };
+  document.body.append(d);
+  d.showModal();
+  return form;
+}
+
+function ridePut(fetcher,path,data){
+  return fetcher(BOOKING_API+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+}
+
+function rideExtension(id,admin){
+  const fields=admin?
+    '<label>Agreed extra rent (₹)<input type="number" name="quote" required min="0" max="2147483647" step="1"></label><button type="submit" value="yes">Approve</button><button value="no" formnovalidate>Decline</button>':
+    '<p>One request per ride. Your return time stays the same until approval.</p><label>Extra hours (1–24)<input type="number" name="hours" min="1" max="24" required step="1"></label><button type="submit">Send request</button>';
+  rideForm('Extension · #'+id,'<p>Agree on extra rent with the shop. No automatic charges.</p>'+fields,(f,btn)=>
+    admin?ridePut(adminFetch,'/manage/'+id+'/extension',btn.value==='yes'?{approve:true,quote:f.quote.valueAsNumber}:{approve:false}):
+      ridePut(authFetch,'/'+id+'/extend',{hours:f.hours.valueAsNumber}));
+}
+
+async function privateJpeg(file){
+  if(!file)return null;
+  if(file.size>10485760 || !['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choose a JPEG, PNG or WebP up to 10 MB.');
+  const bitmap=await createImageBitmap(file);
+  try{
+    const canvas=document.createElement('canvas'), scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const photo=canvas.toDataURL('image/jpeg',0.72).split(',')[1];
+    if(!photo || photo.length>1000000)throw Error('Choose a smaller image.');
+    return photo;
+  }finally{bitmap.close();}
+}
+
+async function inspectRide(id,returning){
+  const stage=returning?'return':'pickup',path='/manage/'+id+'/inspection/'+stage;
+  try{
+    const res=await adminFetch(BOOKING_API+path,{cache:'no-store'});
+    if(!res.ok)throw Error(await errorMessage(res));
+    const report=res.status===204?null:await res.json();
+    const b=bookingsCache.find(item=>Number(item.id)===id);
+    if(!report && (b?.status!=='APPROVED'||b.returnedAt||Boolean(b.pickedUpAt)!==returning)){
+      showToast('No checklist recorded for this stage.');return;
+    }
+    const form=rideForm((returning?'Return':'Pickup')+' checklist · #'+id,
+      '<p>Admin only · '+(report?'Saved record':'Save once before confirming '+stage)+ '</p><fieldset>'+
+      ['Keys checked','Fuel checked','Condition checked'].map(label=>'<label><input type="checkbox" required> '+label+'</label>').join('')+
+      '<label>Notes (optional)<textarea name="notes" maxlength="240"></textarea></label></fieldset>'+
+      (report?'':'<label>Damage photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><button type="submit">Save checklist</button>'),
+      report?null:async f=>ridePut(adminFetch,path,{keysChecked:true,fuelChecked:true,conditionChecked:true,notes:f.notes.value,photo:await privateJpeg(f.photo.files[0])}));
+    if(report){
+      form.querySelector('fieldset').disabled=true;
+      form.querySelectorAll('input').forEach(c=>c.checked=true);
+      form.elements.notes.value=report.notes||'';
+      if(report.photo){
+        const img=new Image();
+        img.alt='Damage at '+stage;
+        img.src='data:image/jpeg;base64,'+report.photo;
+        form.append(img);
+      }
+    }
+  }catch(error){showToast(error.message);}
 }

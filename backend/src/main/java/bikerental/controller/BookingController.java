@@ -78,8 +78,8 @@ public class BookingController {
     }
 
     @PutMapping("/{id}/cancel")
-    public Booking cancel(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
-        return service.cancelBooking(id, userId(jwt));
+    public Booking cancel(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt,@RequestBody(required=false) Reason why) {
+        return service.cancelBooking(id,userId(jwt),why==null?null:why.reason());
     }
 
     @PutMapping("/{id}/paid")
@@ -158,5 +158,17 @@ public class BookingController {
 
     @PutMapping("/manage/{id}/refund")
     public org.springframework.http.ResponseEntity<?> refund(@PathVariable Long id) { return handover(() -> service.refund(id)); }
+
+
+    public record Reason(String reason){}
+    public record Extension(Integer hours,Boolean approve,Integer quote){}
+    @PutMapping("/{id}/extend")
+    public org.springframework.http.ResponseEntity<?> extend(@PathVariable Long id,@AuthenticationPrincipal Jwt jwt,@RequestBody Extension x){
+        return handover(()->service.extend(id,java.util.Objects.requireNonNull(userId(jwt)),x.hours(),null,null));
+    }
+    @PutMapping("/manage/{id}/extension")
+    public org.springframework.http.ResponseEntity<?> decide(@PathVariable Long id,@RequestBody Extension x){
+        return handover(()->service.extend(id,null,null,x.approve(),x.quote()));
+    }
 
 }

@@ -1,0 +1,25 @@
+#tripSchedule{min-width:0;max-width:100%;box-sizing:border-box;font:15px/1.5 system-ui,sans-serif}
+#tripSchedule summary{cursor:pointer;font-weight:700}
+#tripSchedule :is(button,input){width:auto;min-width:0;min-height:44px;max-width:100%;box-sizing:border-box;padding:8px 12px;border-radius:12px;background:#192435;color:#eef3ff;border:1px solid #46546c;font:600 14px system-ui;cursor:pointer;color-scheme:dark}
+#tripSchedule :focus-visible{outline:3px solid #ffb86b;outline-offset:2px}
+#tripSchedule .scheduleHead,#scheduleViews{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}
+.scheduleHead strong{margin-right:auto;font-size:20px}
+#tripSchedule button[aria-pressed=true]{background:#ff923d;border-color:#ff923d;color:#161b24}
+#scheduleViews button:last-child:not([aria-pressed=true]),#dueBadge{color:#ffafa5}
+#scheduleRows article{padding:14px 0;display:grid;grid-template-columns:6em 1fr auto;align-items:center;gap:12px;border-top:1px solid #374154;overflow-wrap:anywhere}
+#scheduleRows{margin-top:12px}
+#scheduleRows span{color:#80e5c2}
+#scheduleRows .return{color:#a5caff}
+#scheduleRows .late{color:#ffafa5}
+dialog.trip-panel fieldset{min-width:0;border:1px solid #50607a;border-radius:12px}
+dialog.trip-panel input[type=checkbox]{display:inline;width:auto;accent-color:#ff842e}
+dialog.trip-panel textarea,dialog.trip-panel img{display:block;width:100%;box-sizing:border-box;max-height:40vh;object-fit:contain}
+dialog.trip-panel textarea{min-height:78px;padding:8px}
+dialog.trip-panel{max-height:90dvh;overflow:auto}
+@media(max-width:560px){
+ .scheduleHead strong{width:100%}
+ #tripSchedule :is(button,input){padding-inline:6px;font-size:13px}
+ #scheduleViews button{flex:1 1 42%}
+ #scheduleRows article{grid-template-columns:5em 1fr;gap:6px}
+ #scheduleRows span{grid-column:2}
+}

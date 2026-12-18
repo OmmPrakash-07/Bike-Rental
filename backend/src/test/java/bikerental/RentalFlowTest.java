@@ -142,7 +142,9 @@ public class RentalFlowTest {
         long id=api("POST","bikes",manager,bike,200).get("id").asLong();
         var slot=Map.of("bikeId",id,"date",LocalDate.now().plusDays(7).toString(),"rentalType","DAILY","durationDays",1);
         String path="bookings/"+api("POST","bookings",owner,slot,200).get("id").asLong();
-        assertEquals("CANCELLED",api("PUT",path+"/cancel",owner,null,200).get("status").asString());
+        var cancelled=api("PUT",path+"/cancel",owner,Map.of("reason","Plans changed"),200);
+        assertEquals("CANCELLED",cancelled.get("status").asString());
+        assertEquals("Plans changed",cancelled.get("cancellationReason").asString());
         api("PUT",path+"/cancel",owner,null,409);
         api("PUT",path+"/approve",manager,null,409);
         api("POST","bookings",owner,slot,200);
@@ -291,12 +293,44 @@ public class RentalFlowTest {
         expired.setStatus("COMPLETED");
         records.save(expired);
         records.save(b);
+        String inspection=manage+"/inspection/pickup";
+        api("GET",inspection,rider,null,403);
+        api("GET",inspection,mgr,null,204);
+        var image=new java.awt.image.BufferedImage(10,10,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image,"jpeg",bytes);
+        var report=Map.of("keysChecked",true,"fuelChecked",true,"conditionChecked",true,"notes","Private scratch","photo",Base64.getEncoder().encodeToString(bytes.toByteArray()));
+        api("PUT",inspection,rider,report,403);
+        api("PUT",inspection,mgr,report,204);
+        api("PUT",inspection,mgr,report,409);
+        assertTrue(api("GET",inspection,mgr,null,200).get("photo").asString().length()>20);
+        assertFalse(api("GET",path,rider,null,200).toString().contains("Private scratch"));
         api("PUT",manage+"/pickup",mgr,Map.of("amount",-1),400);
         api("PUT",manage+"/pickup",mgr,cash,200);
         var handed=records.findById(id).orElseThrow();
         assertTrue(handed.getPickedUpAt().isBefore(handed.getStartDateTime()));
         assertEquals(b.getEndDateTime(),handed.getEndDateTime());
         assertEquals(b.getTotalAmount(),handed.getTotalAmount());
+        var extra=Map.of("hours",2);
+        api("PUT",path+"/extend",stranger,extra,404);
+        api("PUT",path+"/extend",rider,Map.of("hours",25),400);
+        api("PUT",path+"/extend",rider,extra,200);
+        assertEquals(b.getEndDateTime(),records.findById(id).orElseThrow().getEndDateTime());
+        var agree=Map.of("approve",true,"quote",80);
+        api("PUT",manage+"/extension",rider,agree,403);
+        expired.setStatus("APPROVED");
+        expired.setStartDateTime(b.getEndDateTime());
+        expired.setEndDateTime(b.getEndDateTime().plusHours(1));
+        records.save(expired);
+        api("PUT",manage+"/extension",mgr,agree,409);
+        expired.setStatus("COMPLETED");
+        records.save(expired);
+        api("PUT",manage+"/extension",mgr,agree,200);
+        api("PUT",manage+"/extension",mgr,agree,409);
+        var extended=records.findById(id).orElseThrow();
+        assertEquals(80,extended.getExtensionQuote());
+        assertEquals(b.getTotalAmount(),extended.getTotalAmount());
+        assertEquals(b.getEndDateTime().plusHours(2),extended.getEndDateTime());
         api("PUT",manage+"/pickup",mgr,cash,409);
         api("PUT",manage+"/refund",mgr,null,409);
         api("PUT",manage+"/return",mgr,cash,409);
@@ -376,3 +410,4 @@ public class RentalFlowTest {
         }
     }
 }
+
