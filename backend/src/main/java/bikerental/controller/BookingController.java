@@ -171,4 +171,13 @@ public class BookingController {
         return handover(()->service.extend(id,null,null,x.approve(),x.quote()));
     }
 
+
+    @GetMapping("/fleet-availability")
+    public List<Long> fleetAvailability(
+            @org.springframework.web.bind.annotation.RequestParam java.time.LocalDate date,
+            @org.springframework.web.bind.annotation.RequestParam boolean daily,
+            @org.springframework.web.bind.annotation.RequestParam int duration) {
+        return service.fleetAvailability(date,daily,duration);
+    }
+
 }
