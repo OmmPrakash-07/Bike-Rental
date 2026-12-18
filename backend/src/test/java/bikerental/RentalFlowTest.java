@@ -88,9 +88,15 @@ public class RentalFlowTest {
         String day=LocalDate.now().plusDays(4).toString();
         var slot=Map.of("bikeId",id,"date",day,"rentalType","HOURLY","pickupTime","10:00","durationHours",2);
         api("PUT","bikes/"+id+"/unavailable",manager,null,200);
+        String fleet="bookings/fleet-availability?date="+day+"&duration=1&daily=";
+        assertFalse(java.util.Arrays.stream(json.convertValue(api("GET",fleet+"true",null,null,200),long[].class)).anyMatch(v->v==id));
+        api("GET","bookings/fleet-availability?date="+day+"&duration=13&daily=false",null,null,400);
         api("POST","bookings",first,slot,409);
         api("PUT","bikes/"+id+"/available",manager,null,200);
+        assertTrue(java.util.Arrays.stream(json.convertValue(api("GET",fleet+"true",null,null,200),long[].class)).anyMatch(v->v==id));
         var booking=api("POST","bookings",first,slot,200);
+        assertFalse(java.util.Arrays.stream(json.convertValue(api("GET",fleet+"true",null,null,200),long[].class)).anyMatch(v->v==id));
+        assertTrue(java.util.Arrays.stream(json.convertValue(api("GET",fleet+"false",null,null,200),long[].class)).anyMatch(v->v==id));
         String path="bookings/"+booking.get("id").asLong();
         api("GET",path,second,null,404);
         api("GET",path,first,null,200);

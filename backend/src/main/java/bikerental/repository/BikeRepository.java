@@ -14,4 +14,13 @@ public interface BikeRepository extends JpaRepository<Bike, Long> {
 
     @org.springframework.data.jpa.repository.Query(value = "SELECT * FROM bike WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<Bike> findByIdForUpdate(@Param("id") Long id);
+
+    interface FleetRow {
+        Long getId();
+        String getName();
+    }
+
+    @org.springframework.data.jpa.repository.Query("select b.id as id,b.name as name from Bike b where b.available=true and (b.maintenance=false or b.maintenance is null)")
+    List<FleetRow> operationalFleet();
+
 }
