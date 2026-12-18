@@ -104,6 +104,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/bookings/calendar/*").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule","/api/bookings/*/extend").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").hasAuthority("SCOPE_user")
+                        .requestMatchers(HttpMethod.GET, "/api/bookings/fleet-availability").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/bookings/reviews").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/bookings/*/review").hasAuthority("SCOPE_user")
                         .requestMatchers("/api/bookings/manage/**").hasAuthority("SCOPE_admin")

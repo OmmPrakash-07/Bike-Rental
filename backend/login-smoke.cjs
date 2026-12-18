@@ -93,7 +93,20 @@ async function exercise(browser, width, admin) {
       assert.match(await page.innerText('#fleetAnalysis'),/Review sentiment/);
       assert.equal(await page.locator('#fleetAnalysis button').count(),0);
       assert.ok(await page.locator('#fleetAnalysis').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      assert.equal(await page.locator('h1').count(),1);
+      const refreshed=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/bookings');
       await page.click('#tripSchedule summary');
+      await (await refreshed).finished();
+      await page.route('**/api/bookings/manage/456/inspection/pickup',route=>route.fulfill({status:204}));
+      await page.evaluate(()=>{
+        bookingsCache.push({id:456,status:'APPROVED'});
+        return inspectRide(456,false);
+      });
+      await page.setInputFiles('dialog input[type=file]',{name:'bike.png',mimeType:'image/png',buffer:await page.screenshot()});
+      await page.waitForSelector('dialog img');
+      await page.getByText('Remove photo',{exact:true}).click();
+      assert.equal(await page.locator('dialog img').count(),0);
+      await page.keyboard.press('Escape');
       await page.evaluate(()=>{
         const item={id:456,bikeName:'Ride',status:'APPROVED',startDateTime:'2020-01-01T10:00:00',endDateTime:'2020-01-01T11:00:00'};
         schedule.update([item,{...item,id:457,pickedUpAt:item.startDateTime},{...item,id:458,status:'COMPLETED'}]);
@@ -126,6 +139,7 @@ async function exercise(browser, width, admin) {
       assert.equal(await page.evaluate(()=>explore.matches({pricePerDay:600,available:true})),false);
       await page.click('#clearLimits');
       assert.equal(await page.inputValue('#dailyLimit'),'');
+      assert.deepEqual(await page.evaluate(()=>filteredVehicles().map(b=>b.id)),[1]);
       assert.match(await page.evaluate(()=>rides.actions({id:1,bikeId:2,status:'COMPLETED'})),/Book again/);
       assert.match(await page.evaluate(()=>explore.timeline({status:'APPROVED'})),/aria-current="step"/);
       await page.evaluate(()=>{
@@ -153,9 +167,16 @@ async function exercise(browser, width, admin) {
           await page.click('#mobile'+kind+'Sheet .mobile-fleet-sheet-close');
         }
       }
+      let perBike=0;
+      await page.route('**/api/bookings/fleet-availability**',route=>{
+        const params=new URL(route.request().url()).searchParams;
+        if(params.get('duration')==='3')return route.fulfill({status:503});
+        return route.fulfill({json:params.get('daily')==='true'?[1]:[2]});
+      });
       await page.route('**/api/bikes/*/availability**',route=>{
+        perBike++;
         const url=new URL(route.request().url());
-        if(url.searchParams.get('durationDays')==='3')return route.abort();
+        if(url.pathname.includes('/2/') && url.searchParams.get('durationDays')==='3')return route.abort();
         const first=url.pathname.includes('/1/');
         return route.fulfill({json:url.pathname.endsWith('/daily')?{available:first}:{pickupSlots:[{available:!first}]}});
       });
@@ -171,6 +192,7 @@ async function exercise(browser, width, admin) {
       await checkTrip(2);
       await page.selectOption('#tripUnit','Days');
       await checkTrip(1);
+      assert.equal(perBike,0);
       assert.ok(await page.locator('#tripFilter').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await page.evaluate(()=>openBookingModal(1));
       assert.equal(await page.inputValue('#pickupDate'),next);

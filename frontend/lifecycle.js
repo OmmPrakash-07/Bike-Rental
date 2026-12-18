@@ -198,7 +198,17 @@ function rideForm(title,fields,save){
     msg.textContent='Saving…';
     try{
       const response=await save(form.elements,e.submitter);
-      if(!response.ok)throw Error(response.status===409?'This request conflicts with the current schedule or ride status. Refresh and check the booking.':await errorMessage(response));
+      if(!response.ok){
+        if(form.elements.notes && response.status===409)
+          throw Error('Checklist already saved or handover stage closed. Refresh bookings and reopen the checklist.');
+        if(form.elements.notes && [400,413].includes(response.status))
+          throw Error('Confirm all checks and try a smaller photo. Notes must be 240 characters or fewer.');
+        if(response.status===409){
+          const detail=await errorMessage(response);
+          throw Error(detail && detail!=='Conflict'?detail:'Ride status changed. Refresh the booking before retrying.');
+        }
+        throw Error(await errorMessage(response));
+      }
       d.close();
       showToast('Saved');
       await (typeof loadBookings==='function'?loadBookings():loadMyBookings());
@@ -254,6 +264,37 @@ async function inspectRide(id,returning){
       '<label>Notes (optional)<textarea name="notes" maxlength="240"></textarea></label></fieldset>'+
       (report?'':'<label>Damage photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><button type="submit">Save checklist</button>'),
       report?null:async f=>ridePut(adminFetch,path,{keysChecked:true,fuelChecked:true,conditionChecked:true,notes:f.notes.value,photo:await privateJpeg(f.photo.files[0])}));
+    if(!report){
+      const input=form.elements.photo;
+      const preview=new Image();
+      preview.alt='Selected damage photo · '+stage;
+      const submit=form.querySelector('[type=submit]');
+      const message=form.querySelector('[role=alert]');
+      input.onchange=async()=>{
+        const file=input.files[0];
+        preview.remove();
+        message.textContent='';
+        submit.disabled=!!file;
+        input.setCustomValidity('');
+        if(!file)return;
+        try{
+          const jpeg=await privateJpeg(file);
+          if(input.files[0]!==file)return;
+          preview.src='data:image/jpeg;base64,'+jpeg;
+          submit.before(preview);
+          submit.disabled=false;
+        }catch(error){
+          if(input.files[0]!==file)return;
+          message.textContent=error.name==='InvalidStateError'?'Cannot read this photo. Choose another image.':error.message;
+          input.setCustomValidity(message.textContent);
+        }
+      };
+      const clear=document.createElement('button');
+      clear.type='button';
+      clear.textContent='Remove photo';
+      clear.onclick=()=>{input.value='';input.onchange()};
+      submit.before(clear);
+    }
     if(report){
       form.querySelector('fieldset').disabled=true;
       form.querySelectorAll('input').forEach(c=>c.checked=true);

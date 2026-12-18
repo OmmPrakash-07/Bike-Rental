@@ -3803,7 +3803,9 @@ function toggleUserPanel(
 // LOAD BOOKINGS
 // ---------------------------------------------------------
 
+let bookingRevision=0;
 async function loadBookings() {
+    const revision=++bookingRevision;
     historyLoaded=false;
     document.getElementById('fleetAnalysis').textContent='Refreshing fleet data…';
 
@@ -3851,8 +3853,9 @@ async function loadBookings() {
         }
 
 
-        bookingsCache =
-            await res.json();
+        const fresh=await res.json();
+        if(revision!==bookingRevision)return;
+        bookingsCache=fresh;
         historyLoaded=true;
         schedule.update(bookingsCache);
 
@@ -3863,6 +3866,7 @@ async function loadBookings() {
 
     }
     catch (error) {
+        if(revision!==bookingRevision)return;
         schedule.update(null);
         document.getElementById('fleetAnalysis').textContent='Could not update the analysis. Refresh vehicles and bookings to retry.';
 

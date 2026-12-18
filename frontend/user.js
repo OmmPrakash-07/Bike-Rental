@@ -325,7 +325,7 @@ function vehicleMatchesSearch(bike) {
     .every((term) => searchable.includes(term));
 }
 
-// Check only on request. Limit concurrent calls to the existing per-bike API.
+// Prefer one fleet request. Keep per-bike fallback for mixed deployments.
 const tripFilter = (() => {
   const form = document.getElementById('tripFilter');
   const date = document.getElementById('tripDate');
@@ -382,13 +382,25 @@ const tripFilter = (() => {
         }catch{ failures++; }
       }
     }
-    await Promise.all(Array.from({length:3},worker));
+    try {
+      const params=new URLSearchParams({date:trip.date,daily:String(days),duration:trip.length});
+      const res=await fetch(BOOKING_API+'/fleet-availability?'+params,{cache:'no-store',signal:request.signal});
+      if(!res.ok) throw Error();
+      const ids=await res.json();
+      if(!Array.isArray(ids)||!ids.every(Number.isSafeInteger)) throw Error();
+      const open=new Set(ids);
+      for(const bike of queue)if(open.has(Number(bike.id)))trip.ids.add(bike.id);
+    } catch {
+      if(!request.signal.aborted)await Promise.all(Array.from({length:3},worker));
+    }
     clearTimeout(timeout);
     if(pending!==request) return;
     pending = null;
     submit.disabled = false;
     if(request.signal.aborted || failures){
-      status.textContent = 'Some rides could not be checked. Date filter off. Please retry.';
+      active=trip;
+      status.textContent=trip.ids.size+' confirmed available. Unchecked rides hidden. Please retry or clear dates.';
+      renderBikes();
       return;
     }
     active = trip;
@@ -2673,11 +2685,12 @@ async function checkBookingStatus(event) {
 
         <div>
           <span>Duration</span>
-          <strong>${escapeHtml(durationText)}</strong>
+          <strong>${escapeHtml(durationText)}${booking.extensionStatus==='APPROVED'?' + '+Number(booking.extensionHours)+' hours':''}</strong>
         </div>
-
+        ${booking.extensionStatus==='APPROVED'?`<div><span>Updated return</span><strong>${shopStamp(booking.endDateTime)}</strong></div>
+          <div><span>Agreed extra rent (separate)</span><strong>₹${Number(booking.extensionQuote)}</strong></div>`:''}
         <div>
-          <span>Total</span>
+          <span>Original rental total</span>
           <strong>
             ₹${Number(
               booking.totalAmount || 0,

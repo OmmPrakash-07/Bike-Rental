@@ -48,8 +48,27 @@ const schedule=(()=>{
   el('scheduleToday').onclick=()=>{date.value=today();date.onchange()};
   el('scheduleReload').onclick=()=>loadBookings();
   buttons.forEach((btn,i)=>btn.onclick=()=>{view=i;render()});
-  panel.addEventListener('toggle',render);
-  setInterval(()=>{if(!document.hidden && data)render()},60000);
+  let refreshing=false;
+  async function refreshSchedule(){
+    if(!panel.open || document.hidden || refreshing || !adminToken())return;
+    refreshing=true;
+    const revision=bookingRevision;
+    try{
+      const res=await adminFetch(BOOKING_API,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+      if(!res.ok)throw Error();
+      const list=await res.json();
+      if(revision===bookingRevision)schedule.update(list);
+    }catch{
+      if(revision===bookingRevision){
+        render();
+        el('scheduleInfo').textContent+=' · Refresh failed. Data may be outdated.';
+        el('dueBadge').textContent+=' · Offline';
+      }
+    }finally{refreshing=false;}
+  }
+  panel.addEventListener('toggle',()=>{render();refreshSchedule()});
+  document.addEventListener('visibilitychange',refreshSchedule);
+  setInterval(refreshSchedule,60000);
   return {update(value){
     data=value;
     updated=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'});

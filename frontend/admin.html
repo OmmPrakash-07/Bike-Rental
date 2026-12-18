@@ -443,7 +443,7 @@
 #fleetAnalysis small {display:block;font-size:.9rem}
 .insights {padding:clamp(14px,3vw,26px);border:1px solid #303847;background:#111927;border-radius:20px;margin:20px 0;color:#f3f6ff}
 .insights-head,.insight-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.insights-head h2 {font-size:1.25rem;margin:0}
+.insights-head h1 {font-size:1.25rem;margin:0}
 .insights-head select {background:#1c2638;color:white;border:1px solid #43506a;border-radius:10px;padding:10px;min-height:44px;width:auto;max-width:100%}
 .insight-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:18px;margin:18px 0}
 .insight-grid strong {display:block;font-size:1.4rem;color:#ffc48e;margin:5px 0;overflow-wrap:anywhere}
@@ -616,7 +616,7 @@
     </section>
 
     <section class="insights" aria-labelledby="insightsTitle">
-        <div class="insights-head"><h2 id="insightsTitle">Booking overview</h2>
+        <div class="insights-head"><h1 id="insightsTitle">Booking overview</h1>
             <select id="insightPeriod" aria-label="Pickup period" onchange="renderInsights()">
                 <option value="all">All pickup dates</option><option value="month">This month</option>
                 <option value="next">Next 30 days</option>

@@ -63,4 +63,7 @@ public interface BookingRepository
 
     boolean existsByBikeIdAndPickedUpAtIsNotNullAndReturnedAtIsNull(Long bikeId);
 
+
+    List<Booking> findByStatusIn(Collection<String> statuses);
+
 }

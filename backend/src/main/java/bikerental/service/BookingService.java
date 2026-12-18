@@ -1661,4 +1661,36 @@ public class BookingService {
         return bookingRepository.save(b);
     }
 
+
+    // Share these windows across the fleet. The booking write still checks under lock.
+    @Transactional(readOnly=true)
+    public List<Long> fleetAvailability(LocalDate date,boolean daily,int duration) {
+        var now=LocalDateTime.now(RENTAL_ZONE);
+        var today=now.toLocalDate();
+        if(date.isBefore(today)||date.isAfter(today.plusDays(90))||duration<1||duration>(daily?30:12))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var windows=new ArrayList<RentalWindow>();
+        if(daily) windows.add(buildDailyWindow(duration,date));
+        else for(int h=SHOP_OPEN_TIME.getHour();h<=SHOP_CLOSE_TIME.getHour();h++) {
+            var slot=calculateHourlyWindow(date,LocalTime.of(h,0),duration,false);
+            if(slot.start().isAfter(now)) windows.add(slot);
+        }
+        if(windows.isEmpty()) return List.of();
+        var byId=new java.util.HashMap<Long,List<Booking>>();
+        var legacy=new java.util.TreeMap<String,List<Booking>>(String.CASE_INSENSITIVE_ORDER);
+        for(var b:bookingRepository.findByStatusIn(ACTIVE_STATUSES)){
+            if(expired(b,now)) continue;
+            if(b.getBikeId()!=null) byId.computeIfAbsent(b.getBikeId(),k->new ArrayList<>()).add(b);
+            else if(b.getBikeName()!=null) legacy.computeIfAbsent(b.getBikeName(),k->new ArrayList<>()).add(b);
+        }
+        var ids=new ArrayList<Long>();
+        for(var bike:bikeRepository.operationalFleet()){
+            var candidates=new ArrayList<>(byId.getOrDefault(bike.getId(),List.of()));
+            if(bike.getName()!=null)candidates.addAll(legacy.getOrDefault(bike.getName(),List.of()));
+            if(windows.stream().anyMatch(w->findConflictingBookingInCandidates(candidates,w.start(),w.end(),null)==null))
+                ids.add(bike.getId());
+        }
+        return ids;
+    }
+
 }
