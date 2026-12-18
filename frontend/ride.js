@@ -32,6 +32,7 @@ const rides = (() => {
     update();
   }
   function update() {
+    if(!byId('savedOnly'))return;
     byId('savedOnly').textContent = '♡ Saved ('+bikes.filter(b=>saved.has(b.id)).length+')';
     byId('savedOnly').setAttribute('aria-pressed',onlySaved);
     byId('compareNow').textContent = 'Compare ('+compare.size+'/3)';
@@ -57,10 +58,10 @@ const rides = (() => {
       '<tr><th>Selection</th>'+items.map(b=>'<td><button class="ride-btn" data-remove="'+b.id+'">Remove</button></td>').join('')+'</tr></table></div>'+
       (items.length===1?'<p>Close this panel and select another vehicle to compare.</p>':''));
   }
-  byId('savedOnly').onclick=()=>{onlySaved=!onlySaved;renderBikes()};
-  byId('compareNow').onclick=comparison;
+  if(byId('savedOnly'))byId('savedOnly').onclick=()=>{onlySaved=!onlySaved;renderBikes()};
+  if(byId('compareNow'))byId('compareNow').onclick=comparison;
   byId('rideClose').onclick=()=>dialog.close();
-  byId('bikeContainer').addEventListener('click',e=>{
+  byId('bikeContainer')?.addEventListener('click',e=>{
     const btn=e.target.closest('[data-ride]');
     if (!btn) return;
     const id=Number(btn.dataset.ride), action=btn.dataset.action;

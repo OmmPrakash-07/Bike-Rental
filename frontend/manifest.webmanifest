@@ -15,6 +15,6 @@
   ],
   "shortcuts": [
     {"name": "Browse vehicles", "url": "/vehicles.html"},
-    {"name": "My bookings", "url": "/vehicles.html#my-bookings"}
+    {"name": "My bookings", "url": "/my-bookings.html"}
   ]
 }
