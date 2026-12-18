@@ -139,7 +139,6 @@ async function exercise(browser, width, admin) {
       assert.equal(await page.evaluate(()=>explore.matches({pricePerDay:600,available:true})),false);
       await page.click('#clearLimits');
       assert.equal(await page.inputValue('#dailyLimit'),'');
-      assert.deepEqual(await page.evaluate(()=>filteredVehicles().map(b=>b.id)),[1]);
       assert.match(await page.evaluate(()=>rides.actions({id:1,bikeId:2,status:'COMPLETED'})),/Book again/);
       assert.match(await page.evaluate(()=>explore.timeline({status:'APPROVED'})),/aria-current="step"/);
       await page.evaluate(()=>{
@@ -202,6 +201,7 @@ async function exercise(browser, width, admin) {
       await page.fill('#tripLength','3');
       await page.click('#tripFilter button[type=submit]');
       await page.waitForFunction(()=>document.querySelector('#tripResult').textContent.includes('retry'));
+      assert.deepEqual(await page.evaluate(()=>filteredVehicles().map(b=>b.id)),[1]);
       assert.match(await page.evaluate(()=>rides.actions({id:1,bikeId:2,status:'COMPLETED'})),/Rate ride/);
       assert.match(await page.evaluate(()=>tripHistory({returnedAt:'2026-12-18T14:00',depositRupees:100})),/refund pending/);
       await page.click('#tripClear');
