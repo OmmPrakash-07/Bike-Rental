@@ -214,7 +214,14 @@ async function exercise(browser, width, admin) {
           {...base,id:103,status:'COMPLETED',paidAt:base.startDateTime,returnedAt:base.endDateTime,lateFeeRupees:50}
         ]});
       });
-      await page.evaluate(()=>loadMyBookings());
+      assert.equal(await page.locator('#my-bookings,#booking-status,#bookingLookupForm').count(),0);
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.click('.booking-help-link');
+      await page.waitForURL('**/my-bookings.html');
+      await page.waitForSelector('#myBookingsContent:not([hidden])');
+      assert.equal(await page.locator('#bikeContainer').count(),0);
+      assert.equal(await page.locator('h1').innerText(),'My Bookings');
       await page.waitForSelector('#rideDashboard');
       assert.match(await page.innerText('.dashboard-summary'),/₹450/);
       assert.match(await page.innerText('.ride-clock'),/Return in/);
@@ -224,6 +231,16 @@ async function exercise(browser, width, admin) {
         assert.equal(await page.locator('#myBookingsList article:visible').count(),count);
         if(name==='To review') assert.match(await page.innerText('#myBookingsList'),/Rate ride/);
       }
+      await page.route('**/api/bookings/102',route=>route.fulfill({json:{id:102,bikeName:'Demo',status:'APPROVED',date:'2099-01-01',rentalType:'DAILY',durationDays:1,totalAmount:200}}));
+      await page.click('[data-view="Active"]');
+      await page.click('.my-booking-card:visible .booking-detail-btn');
+      await page.waitForSelector('#bookingLookupResult .lookup-grid');
+      assert.match(await page.innerText('#bookingLookupResult'),/#102/);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.goto(origin+'/vehicles.html#my-bookings',{waitUntil:'commit'});
+      await page.waitForURL('**/my-bookings.html#my-bookings');
+      await page.waitForSelector('#rideDashboard');
+      assert.deepEqual(errors,[]);
       await page.goto(origin+'/account.html');
       await page.click('#sessionPanel summary');
       await page.waitForSelector('#sessionEvents li');
@@ -270,7 +287,7 @@ async function testInstall(browser){
       await page.goto(start+'/'+pageName+'.html');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     }
-    for(const name of ['index','services','vehicles','vehicle','about','privacy','terms','account','admin']){
+    for(const name of ['index','services','vehicles','my-bookings','vehicle','about','privacy','terms','account','admin']){
       const html=fs.readFileSync(path.join(root,name+'.html'),'utf8');
       for(const match of html.matchAll(/<(?:a|link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"/gi)){
         if(match[1].includes('$'))continue;

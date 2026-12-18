@@ -1,6 +1,7 @@
 const explore=(()=>{
   const el=id=>document.getElementById(id);
   const cap=el('dailyLimit'), available=el('availableOnly'), recent=el('recentRides');
+  if(!cap)return {timeline};
   const params=new URLSearchParams(location.search);
   cap.value=params.get('budget')||'';
   if(!cap.checkValidity())cap.value='';
