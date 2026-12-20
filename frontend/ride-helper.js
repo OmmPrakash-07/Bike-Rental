@@ -41,7 +41,7 @@ const rideHelper = (() => {
     return ranked[0].score-ranked[1].score < 0.1 ? fallback : ranked[0].answer;
   }
 
-  function match(fleet, budget, unit, duration, pickup) {
+  function match(fleet, budget, unit, duration, pickup, preferred=[]) {
     const hourly = unit === "hour";
     if (!["hour","day"].includes(unit) || !Number.isSafeInteger(budget) || budget<1 ||
         !Number.isInteger(duration) || duration<1 || duration>(hourly?12:30) ||
@@ -54,10 +54,22 @@ const rideHelper = (() => {
       .filter(r=>Number.isFinite(r.rate) && r.rate>0)
       .map(r=>({...r,total:Math.round(r.rate*count*100)/100}))
       .sort((a,b)=>a.total-b.total);
-    return {count,overnight,minimum:prices[0]?.total,results:prices.filter(r=>r.total<=budget).slice(0,3)};
+    return {count,overnight,minimum:prices[0]?.total,results:prices.filter(r=>r.total<=budget).sort((a,b)=>Number(preferred.includes(b.bike.id))-Number(preferred.includes(a.bike.id))).slice(0,3)};
   }
 
-  if (typeof document === 'undefined') return {match,reply};
+  function search(fleet,text,saved=[]){
+    const q=text.toLowerCase().replace(/,/g,'');
+    const time=q.match(/\b(\d+)\s*(hour|hr|day|ghant|din)/);
+    const unit=time && /hour|hr|ghant/.test(time[2])?'hour':'day';
+    const limit=q.match(/(?:under|below|within|budget|up to|₹|rs\.?)\s*(?:₹|rs\.?)?\s*(\d+)/);
+    const electric=/electric|\bev\b/.test(q), petrol=/petrol/.test(q);
+    const scooter=/scoot/.test(q), bike=/bike|motorcycle/.test(q);
+    const pool=fleet.filter(b=>(electric===petrol || String(b.fuelType).toLowerCase()===(electric?'electric':'petrol')) &&
+      (bike===scooter || scooter===/scoot/i.test(b.type)));
+    const result=match(pool,limit?Number(limit[1]):Number.MAX_SAFE_INTEGER,unit,time?Number(time[1]):1,8,saved);
+    return result && {...result,unit,limit:limit?.[1]};
+  }
+  if (typeof document === 'undefined') return {match,reply,search};
   const byId = id=>document.getElementById(id);
   const form=byId('ridePlan'), out=byId('rideMatches'), question=byId('rideQuestion');
   const {unit,duration,pickup,budget}=form.elements;
@@ -69,6 +81,7 @@ const rideHelper = (() => {
     out.append(p);
   }
   function refresh() {
+    if(results.childElementCount)suggest();
     out.replaceChildren();
     if (!submitted) return;
     if (!current) return message('Waiting for the fleet. Refresh the vehicle list if it fails to load.');
@@ -97,7 +110,42 @@ const rideHelper = (() => {
   unit.addEventListener('change',updateUnit);
   form.oninput=()=>{submitted=false;out.replaceChildren()};
   form.onsubmit=e=>{e.preventDefault();submitted=true;refresh()};
-  question.onsubmit=e=>{e.preventDefault();byId('rideAnswer').textContent=reply(question.elements.question.value)};
+  const intent=byId('rideIntent'), results=byId('intentResults');
+  function suggest(){
+    let saved=[];
+    if(intent.elements.saved.checked){
+      try{saved=JSON.parse(localStorage.getItem('ride.saved')||'[]').map(Number)}catch{saved=[]}
+    }
+    const found=search(filteredVehicles(),intent.elements.query.value,saved);
+    if(!current || !found || !found.results.length){
+      results.textContent=!current?'Waiting for fleet data.':'No matches. Check your filters, budget and duration.';
+      return;
+    }
+    results.textContent='Estimate for '+found.count+' '+found.unit+'(s) from 8 AM · '+(found.limit?'up to ₹'+found.limit:'any budget')+'. Check your actual slot before booking.';
+    for(const {bike,total} of found.results){
+      const a=document.createElement('a');
+      a.href='vehicle.html?id='+encodeURIComponent(bike.id);
+      a.style.color='var(--accent)';
+      a.textContent=bike.name+' · '+money(total)+(saved.includes(Number(bike.id))?' · Saved':'');
+      results.append(document.createElement('br'),a);
+    }
+  }
+  intent.onsubmit=e=>{e.preventDefault();suggest()};
+  intent.oninput=()=>results.replaceChildren();
+  question.onsubmit=async e=>{
+    e.preventDefault();
+    const q=question.elements.question.value, output=byId('rideAnswer');
+    if(!byId('useGemini').checked){output.textContent=reply(q);return}
+    const btn=question.querySelector('button');
+    btn.disabled=true;
+    output.textContent='Checking…';
+    try{
+      const r=await authFetch(BOOKING_API+'/assistant',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+      const answer=r.ok && (await r.json()).answer;
+      output.textContent=answer?'Gemini · '+answer:'Gemini unavailable. Local help · '+reply(q);
+    }catch{output.textContent='Offline help · '+reply(q)}
+    finally{btn.disabled=false}
+  };
   return {refresh,ready(ok){current=ok;refresh()}};
 })();
 if(typeof module!=='undefined') module.exports=rideHelper;

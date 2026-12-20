@@ -35,3 +35,7 @@ assert.equal(tone('ok'),'unclear');
 assert.match(describe({...fleet[0],type:'scooty',fuelType:'Electric',claimedRangeKm:90}),/claimed range of 90 km/);
 assert.doesNotMatch(describe({available:true}),/null|undefined|km|cc engine/);
 console.log('Forecast, price guidance, sentiment and descriptions passed');
+
+const findRide=require('../frontend/ride-helper.js').search;
+assert.equal(findRide(fleet,'bike under ₹500 for 2 hours',[1]).results[0].bike.id,1);
+assert.equal(findRide(fleet,'bike under ₹100 for 3 days').results.length,0);

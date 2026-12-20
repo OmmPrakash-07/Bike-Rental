@@ -121,11 +121,31 @@ function manageTrip(id,action) {
     ${returning?`<p>Due ${shopStamp(b.endDateTime)} · ${lateHours} started hours late</p>`:''}
     ${returning && lateHours?`<label>Optional rate per hour (₹)<input type="number" min="0" step="1" name="rate"></label><output></output>`:''}
     ${refund?`<p>Confirm ₹${Number(b.depositRupees)} was returned in full.</p>`:`<label>${returning?'Late fee':'Refundable deposit'} collected (₹)<input type="number" name="amount" min="0" max="2147483647" step="1" required value="0"></label>`}
+    ${action==='pickup' && b.agreementAt?`<label>Pickup code<input name="passcode" required autocomplete="off" maxlength="32"></label>
+       <label hidden data-reader>Read QR from photo<input type="file" accept="image/*" capture="environment"></label>
+       <label><input type="checkbox" required name="licence"> I checked the rider’s original licence, validity and vehicle class in person</label>`:''}
     <button type="button">Cancel</button><button type="submit">Confirm ${action}</button>
     <p role="alert"></p></form>`;
   document.body.append(dialog);
 
   const form=dialog.querySelector('form'), rate=form.elements.rate;
+  const reader=form.querySelector('[data-reader]');
+  if(reader && window.BarcodeDetector){
+    reader.hidden=false;
+    reader.querySelector('input').onchange=async e=>{
+      const msg=form.querySelector('[role=alert]');
+      form.elements.passcode.value='';
+      let img;
+      try{
+        img=await createImageBitmap(e.target.files[0]);
+        const [qr]=await new BarcodeDetector({formats:['qr_code']}).detect(img);
+        if(!/^[A-F0-9]{24}$/.test(qr?.rawValue))throw Error();
+        form.elements.passcode.value=qr.rawValue;
+        msg.textContent='Code read. Confirm the licence before pickup.';
+      }catch{msg.textContent='Cannot read this QR. Type the code shown below it.'}
+      finally{img?.close();e.target.value=''}
+    };
+  }
   const submit=form.querySelector('[type=submit]');
   let busy=false;
   function tick(){
@@ -148,7 +168,7 @@ function manageTrip(id,action) {
     submit.disabled=true;
     try {
       const options={method:'PUT'};
-      if(!refund) Object.assign(options,{headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:Number(form.elements.amount.value)})});
+      if(!refund) Object.assign(options,{headers:{'Content-Type':'application/json'},body:JSON.stringify({amount:Number(form.elements.amount.value),code:form.elements.passcode?.value.replace(/[ -]/g,'').toUpperCase(),checked:form.elements.licence?.checked})});
       const res=await adminFetch(BOOKING_API+'/manage/'+id+'/'+action,options);
       if(!res.ok) throw Error(await errorMessage(res));
       dialog.close();
@@ -164,6 +184,11 @@ function tripOptions(b,admin){
   const id=Number(b.id);
   let html=b.cancellationReason?'<p>Cancellation reason · '+escapeHtml(b.cancellationReason)+'</p>':'';
   const button=(label,fn)=>'<button type="button" class="'+(admin?'table-btn success':'btn-secondary')+'" onclick="'+fn+'">'+label+'</button> ';
+  if(b.agreementAt) html+='<p>Agreement v1 · '+shopStamp(b.agreementAt)+(b.licenceCheckedAt?' · Licence checked in person':'')+'</p>';
+  if(!admin && b.status==='APPROVED' && !b.pickedUpAt && Date.parse(b.endDateTime+'+05:30')>Date.now())
+    html+=button(b.agreementAt?'New pickup QR':'Get pickup pass','pickupPass('+id+')');
+  if(admin && b.agreementAt && b.pickedUpAt && !b.returnedAt)
+    html+=button('Emergency contact','viewEmergency('+id+')');
   if(b.extensionStatus){
     html+='<p>Extension · +'+Number(b.extensionHours)+' h · '+escapeHtml(b.extensionStatus)+
       (b.extensionStatus==='APPROVED'?' · Agreed extra rent ₹'+Number(b.extensionQuote)+' (separate from invoice)':'')+'</p>';
@@ -307,4 +332,71 @@ async function inspectRide(id,returning){
       }
     }
   }catch(error){showToast(error.message);}
+}
+
+async function viewEmergency(id){
+  try{
+    const r=await adminFetch(BOOKING_API+'/manage/'+id+'/emergency',{cache:'no-store'});
+    if(!r.ok)throw Error();
+    alert((await r.json()).phone || 'No emergency contact available.');
+  }catch{showToast('Could not load contact.')}
+}
+
+async function pickupPass(id){
+  const d=document.createElement('dialog');
+  d.className='trip-panel';
+  d.setAttribute('aria-label','Pickup pass');
+  d.innerHTML='<p role="status">Loading booking…</p><button type="button">Close</button>';
+  document.body.append(d);
+  let timer;
+  d.onclose=()=>{clearTimeout(timer);d.remove()};
+  d.querySelector('button').onclick=()=>d.close();
+  d.showModal();
+  try{
+    const res=await authFetch(BOOKING_API+'/'+id,{cache:'no-store'});
+    if(!res.ok)throw Error();
+    const b=await res.json();
+    if(!d.open)return;
+    const f=document.createElement('form');
+    f.innerHTML=`<h3>Pickup pass · #${Number(id)}</h3>
+      <p></p>
+      <p>Rental agreement v1 · Pay the agreed rent at pickup, show your original valid driving licence and return the vehicle by the due time unless an extension is approved.</p>
+      ${b.agreementAt?'<p>Accepted '+shopStamp(b.agreementAt)+'</p>':`
+        <label>Emergency mobile (optional)<input type="tel" name="phone" pattern="[6-9][0-9]{9}" placeholder="10 digits, India"></label>
+        <p>Only with their permission. Staff can view it during the ride. It is cleared on return.</p>
+        <label><input type="checkbox" required> I agree to these rental terms.</label>`}
+      <p>Once enabled, a pass is required for pickup. Each new code replaces the previous one.</p>
+      <button class="btn-primary">Generate 10-minute pass</button>`;
+    f.querySelector('p').textContent=b.bikeName+' · ₹'+b.totalAmount+' · '+shopStamp(b.startDateTime)+' – '+shopStamp(b.endDateTime);
+    const msg=d.querySelector('p');
+    msg.textContent='';
+    d.prepend(f);
+    f.onsubmit=async e=>{
+      e.preventDefault();
+      const started=Date.now();
+      f.querySelector('button').disabled=true;
+      try{
+        const r=await ridePut(authFetch,'/'+id+'/pass',{agreement:'v1',phone:f.elements.phone?.value||null});
+        if(!r.ok)throw Error();
+        const {code}=await r.json();
+        if(!d.open)return;
+        f.remove();
+        msg.textContent='Show only to pickup staff. Valid up to 10 minutes or until pickup.';
+        const manual=document.createElement('p');
+        manual.textContent=code.match(/.{4}/g).join(' ');
+        d.insertBefore(manual,msg);
+        timer=setTimeout(()=>d.close(),Math.max(0,600000-Date.now()+started));
+        d.addEventListener('close',()=>loadMyBookings(),{once:true});
+        if(typeof qrcode==='function'){
+          const qr=qrcode(0,'M');
+          qr.addData(code);
+          qr.make();
+          const img=new Image();
+          img.alt='Pickup QR. Code below.';
+          img.src=qr.createDataURL(6,24);
+          d.prepend(img);
+        }
+      }catch{msg.textContent='Could not display pass. Refresh My Bookings and try again.';f.querySelector('button').disabled=false}
+    };
+  }catch{d.querySelector('p').textContent='Refresh My Bookings and try again.'}
 }

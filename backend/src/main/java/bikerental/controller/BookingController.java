@@ -125,7 +125,21 @@ public class BookingController {
     }
 
     public record ChangeDate(java.time.LocalDate date, String previousDate) {}
-    public record Cash(Integer amount) {}
+    public record Cash(Integer amount,String code,Boolean checked) {}
+    public record Pass(String agreement,String phone) {}
+
+    @PutMapping("/{id}/pass")
+    public org.springframework.http.ResponseEntity<?> issue(@PathVariable Long id,@AuthenticationPrincipal Jwt jwt,@RequestBody Pass input){
+        var code=service.issuePass(id,userId(jwt),input.agreement(),input.phone());
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(java.util.Map.of("code",code));
+    }
+
+    @GetMapping("/manage/{id}/emergency")
+    public org.springframework.http.ResponseEntity<?> contact(@PathVariable Long id){
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(java.util.Map.of("phone",java.util.Objects.toString(service.emergency(id),"")));
+    }
 
     @GetMapping("/calendar/{bikeId}")
     public List<BookingService.CalendarDay> calendar(@PathVariable Long bikeId) {
@@ -148,7 +162,7 @@ public class BookingController {
 
     @PutMapping("/manage/{id}/pickup")
     public org.springframework.http.ResponseEntity<?> pickup(@PathVariable Long id, @RequestBody Cash cash) {
-        return handover(() -> service.pickup(id,cash.amount()));
+        return handover(() -> service.pickup(id,cash.amount(),cash.code(),Boolean.TRUE.equals(cash.checked())));
     }
 
     @PutMapping("/manage/{id}/return")

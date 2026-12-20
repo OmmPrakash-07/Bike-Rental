@@ -1589,7 +1589,36 @@ public class BookingService {
     }
 
     @Transactional
-    public Booking pickup(Long id,Integer deposit) {
+    public String issuePass(Long id, Long owner, String agreement, String phone) {
+        Booking b=lockedBooking(id);
+        if(owner==null || !owner.equals(b.getUserId())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var now=LocalDateTime.now(RENTAL_ZONE);
+        if(!"APPROVED".equals(b.getStatus()) || b.getPickedUpAt()!=null ||
+            !now.isBefore(getStoredBookingWindow(b).end())) throw conflict("Pickup unavailable");
+        if(!"v1".equals(agreement) || (phone!=null && !phone.matches("[6-9][0-9]{9}")))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        byte[] bytes=new byte[12];
+        new java.security.SecureRandom().nextBytes(bytes);
+        String code=java.util.HexFormat.of().withUpperCase().formatHex(bytes);
+        b.issuePass(digest(code),now,phone);
+        return code;
+    }
+
+    private static String digest(String code){
+        try{
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(code.getBytes(java.nio.charset.StandardCharsets.US_ASCII)));
+        }catch(java.security.NoSuchAlgorithmException ex){throw new IllegalStateException(ex);}
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public String emergency(Long id){
+        Booking b=lockedBooking(id);
+        return b.getPickedUpAt()!=null && b.getReturnedAt()==null ? b.emergency():null;
+    }
+
+    @org.springframework.transaction.annotation.Transactional
+    public Booking pickup(Long id,Integer deposit, String code, boolean checked) {
         Booking b=lockedBooking(id);
         if(b.getPickedUpAt()!=null) throw conflict("Pickup already recorded. Refresh bookings.");
         if(!"APPROVED".equals(b.getStatus())) throw conflict("Approve this booking first.");
@@ -1607,6 +1636,12 @@ public class BookingService {
             throw conflict("Record the previous rider's return before pickup.");
         if(now.isBefore(window.start()) && findConflictingBooking(bike,now,window.start(),id,ACTIVE_STATUSES)!=null)
             throw conflict("Another reservation overlaps early pickup. Wait until that reservation ends.");
+        if(b.getAgreementAt()!=null){
+            if(!checked) throw conflict("Check the rider's original driving licence.");
+            if(code==null || !code.matches("[A-F0-9]{24}") || !b.accepts(digest(code),now))
+                throw conflict("Invalid or expired pass. Ask the rider for a new code.");
+            b.verified(now);
+        }
         b.handOver(now,amount(deposit));
         return bookingRepository.save(b);
     }
