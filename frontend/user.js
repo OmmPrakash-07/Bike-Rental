@@ -761,20 +761,38 @@ function maybeOpenBookingFromQuery() {
   setTimeout(() => openBookingModal(bikeId), 120);
 }
 
-let fleetRequest=0;
+let fleetRequest=0, fleetController;
+async function fetchFleet(signal){
+  for(let delay=3000;;delay=Math.min(delay*2,15000)){
+    signal.throwIfAborted();
+    let response;
+    try{
+      response=await fetch(BIKE_API,{cache:'no-store',signal});
+    }catch(error){
+      if(signal.aborted || !(error instanceof TypeError))throw error;
+    }
+    if(response && ![502,503,504].includes(response.status))return response;
+    await new Promise((resolve,reject)=>{
+      const cancel=()=>{clearTimeout(timer);reject(signal.reason)};
+      const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve()},delay);
+      signal.addEventListener('abort',cancel,{once:true});
+    });
+  }
+}
 async function loadBikes({ quiet = false } = {}) {
   const request=++fleetRequest;
   const container = document.getElementById("bikeContainer");
   if (!container) return;
   if (!quiet) container.innerHTML = `<div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div>`;
 
-  const controller=new AbortController();
+  fleetController?.abort();
+  const controller=fleetController=new AbortController();
   const wake=setTimeout(()=>{
-    if(!quiet && request===fleetRequest) container.innerHTML='<p role="status">The rental server is waking up. Checking live availability…</p>';
+    if(request===fleetRequest && (!quiet || !bikes.length)) container.innerHTML='<p role="status">Connecting to the rental server… This can take a few minutes. We’ll retry automatically.</p>';
   },4000);
-  const timeout=setTimeout(()=>controller.abort(),80000);
+  const timeout=setTimeout(()=>controller.abort(),210000);
   try {
-    const res = await fetch(BIKE_API, { cache: "no-store",signal:controller.signal });
+    const res = await fetchFleet(controller.signal);
     if (!res.ok) throw new Error(await errorMessage(res));
     const fresh=await res.json();
     if(request!==fleetRequest)return;
@@ -788,6 +806,7 @@ async function loadBikes({ quiet = false } = {}) {
     maybeOpenBookingFromQuery();
   } catch (error) {
     if(request!==fleetRequest)return;
+    if(controller.signal.aborted) error=new Error('The rental server is still unavailable. Please try again shortly.');
     rideHelper.ready(false);
     const stats = document.getElementById("vehicleStats");
     if (stats) stats.innerHTML = "";

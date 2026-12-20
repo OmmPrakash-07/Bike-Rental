@@ -13,7 +13,7 @@ concurrency:
 jobs:
   availability:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - name: Homepage and vehicle list
         run: |
@@ -25,5 +25,7 @@ jobs:
         run: |
           set -eo pipefail
           api=https://bike-rental-backend-ew5g.onrender.com/api
-          curl -fsS --retry 1 --retry-all-errors --max-time 150 "$api/health" > /dev/null
-          curl -fsS --retry 1 --max-time 30 "$api/bikes" | jq -e 'type=="array" and length>0 and all(.[]; .id != null)'
+          echo "Checking backend readiness"
+          curl -fsS --connect-timeout 10 --retry 12 --retry-delay 15 --retry-max-time 210 --max-time 60 "$api/health" -o /dev/null
+          echo "Checking inventory"
+          curl -fsS --connect-timeout 10 --retry 3 --retry-delay 8 --retry-max-time 60 --max-time 30 "$api/bikes" | jq -e 'type=="array" and length>0 and all(.[]; .id != null)'

@@ -133,8 +133,17 @@ async function exercise(browser, width, admin) {
       });
       assert.ok(bounds,'Budget and search should fit one row at '+width);
       await page.selectOption('.find-ride select','500');
+      let attempts=0;
+      await page.route('**/api/bikes',route=>{
+        attempts++;
+        if(attempts===1)return route.fulfill({status:502});
+        return route.fulfill({json:[]});
+      });
       await page.click('.find-ride button');
       await page.waitForURL('**/vehicles.html?budget=500');
+      await page.waitForFunction(()=>document.getElementById('bikeContainer').textContent.includes('No vehicles have been added'));
+      assert.equal(attempts,2);
+      await page.unroute('**/api/bikes');
       assert.equal(await page.inputValue('#dailyLimit'),'500');
       assert.equal(await page.evaluate(()=>explore.matches({pricePerDay:600,available:true})),false);
       await page.click('#clearLimits');
