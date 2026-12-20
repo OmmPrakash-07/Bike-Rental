@@ -10,4 +10,4 @@ COPY --from=build /build/target/*.jar /app/app.jar
 ENV SPRING_PROFILES_ACTIVE=render UPLOAD_DIR=/tmp/uploads
 USER 10001
 EXPOSE 8080
-ENTRYPOINT ["java","-XX:MaxRAMPercentage=60","-XX:+UseSerialGC","-jar","/app/app.jar"]
+ENTRYPOINT ["java","-XX:MaxRAMPercentage=60","-XX:+UseSerialGC","-XX:TieredStopAtLevel=1","-jar","/app/app.jar"]
