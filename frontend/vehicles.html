@@ -167,6 +167,12 @@ addEventListener('hashchange',forwardBookingLink);
             <details id="rideHelper">
                 <summary>Find a ride within your budget <span aria-hidden="true">＋</span></summary>
                 <div class="helper-body">
+                    <form id="rideIntent">
+                        <label>Describe your ride<input required name="query" maxlength="100" placeholder="Electric scooter under ₹800 for 2 days"></label>
+                        <label><input type="checkbox" name="saved" style="width:auto"> Prefer saved rides on this device</label>
+                        <button type="submit">Find matches</button>
+                    </form>
+                    <div role="status" id="intentResults"></div>
                     <p>Use the filters below to narrow your choices. See up to three lowest estimates.</p>
                     <form id="ridePlan">
                         <label>Total budget (₹)<input name="budget" type="number" min="1" max="10000000" placeholder="e.g. 800" required></label>
@@ -178,6 +184,7 @@ addEventListener('hashchange',forwardBookingLink);
                     <div id="rideMatches" aria-live="polite"></div>
                     <details class="ride-help">
                         <summary>Ask about booking, payment or cancellation</summary>
+                        <label><input type="checkbox" id="useGemini"> Ask Gemini (signed-in customers). Only your question is sent to Google. Leave out personal details.</label>
                         <form id="rideQuestion">
                             <input name="question" maxlength="180" required aria-label="Booking question" placeholder="How do I cancel a booking?" autocomplete="off">
                             <button type="submit">Ask</button>
