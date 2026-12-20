@@ -125,6 +125,7 @@ const rideHelper = (() => {
     for(const {bike,total} of found.results){
       const a=document.createElement('a');
       a.href='vehicle.html?id='+encodeURIComponent(bike.id);
+      a.style.color='var(--accent)';
       a.textContent=bike.name+' · '+money(total)+(saved.includes(Number(bike.id))?' · Saved':'');
       results.append(document.createElement('br'),a);
     }

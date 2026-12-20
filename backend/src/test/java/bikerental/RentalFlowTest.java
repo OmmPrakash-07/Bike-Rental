@@ -355,6 +355,7 @@ public class RentalFlowTest {
         api("PUT",manage+"/refund",mgr,null,409);
         api("PUT",manage+"/return",mgr,cash,409);
         var returned=api("PUT",manage+"/return",mgr,Map.of("amount",0),200);
+        assertEquals("",api("GET",manage+"/emergency",mgr,null,200).get("phone").asString());
         assertEquals("COMPLETED",returned.get("status").asString());
         api("PUT",manage+"/refund",mgr,null,200);
         api("PUT",manage+"/refund",mgr,null,409);

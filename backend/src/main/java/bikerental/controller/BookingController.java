@@ -125,7 +125,7 @@ public class BookingController {
     }
 
     public record ChangeDate(java.time.LocalDate date, String previousDate) {}
-    public record Cash(Integer amount,String code,boolean checked) {}
+    public record Cash(Integer amount,String code,Boolean checked) {}
     public record Pass(String agreement,String phone) {}
 
     @PutMapping("/{id}/pass")
@@ -162,7 +162,7 @@ public class BookingController {
 
     @PutMapping("/manage/{id}/pickup")
     public org.springframework.http.ResponseEntity<?> pickup(@PathVariable Long id, @RequestBody Cash cash) {
-        return handover(() -> service.pickup(id,cash.amount(),cash.code(),cash.checked()));
+        return handover(() -> service.pickup(id,cash.amount(),cash.code(),Boolean.TRUE.equals(cash.checked())));
     }
 
     @PutMapping("/manage/{id}/return")
