@@ -103,6 +103,37 @@ public class Booking {
      */
     private String status;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore private String passDigest;
+    @com.fasterxml.jackson.annotation.JsonIgnore private LocalDateTime passUntil;
+    @com.fasterxml.jackson.annotation.JsonIgnore private String emergencyContact;
+    @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private LocalDateTime agreementAt;
+    @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private String agreementVersion;
+    @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    private LocalDateTime licenceCheckedAt;
+    public LocalDateTime getAgreementAt(){return agreementAt;}
+    public String getAgreementVersion(){return agreementVersion;}
+    public LocalDateTime getLicenceCheckedAt(){return licenceCheckedAt;}
+    public String emergency(){return emergencyContact;}
+    public void issuePass(String digest,LocalDateTime now,String contact){
+        if(agreementAt==null){
+            agreementAt=now;
+            agreementVersion="v1";
+            emergencyContact=contact;
+        }
+        passDigest=digest;
+        passUntil=now.plusMinutes(10);
+    }
+    public boolean accepts(String digest,LocalDateTime now){
+        return passUntil!=null && now.isBefore(passUntil) && digest.equals(passDigest);
+    }
+    public void verified(LocalDateTime now){
+        passDigest=null;
+        passUntil=null;
+        licenceCheckedAt=now;
+    }
+
     public Long getId() {
         return id;
     }
@@ -291,7 +322,7 @@ public class Booking {
     public LocalDateTime getDepositRefundedAt() { return depositRefundedAt; }
     public void deadline(LocalDateTime value) { pendingUntil=value; }
     public void handOver(LocalDateTime at,int deposit) { pickedUpAt=at; depositRupees=deposit; }
-    public void finish(LocalDateTime at,int fee) { returnedAt=at; lateFeeRupees=fee; status="COMPLETED"; }
+    public void finish(LocalDateTime at,int fee) { emergencyContact=null; returnedAt=at; lateFeeRupees=fee; status="COMPLETED"; }
     public void refundDeposit(LocalDateTime at) { depositRefundedAt=at; }
 
 

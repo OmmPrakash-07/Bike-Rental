@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.beans.factory.annotation.Value;
 import tools.jackson.databind.ObjectMapper;
 
-@org.springframework.stereotype.Component
+@RestController
 public class RideAssistant {
     private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4)).build();
     private final ObjectMapper json=new ObjectMapper();
@@ -24,7 +24,7 @@ public class RideAssistant {
     }
 
     public record Question(String question){}
-    
+    @PutMapping("/api/bookings/assistant")
     public Map<String,String> ask(@RequestBody Question input){
         String q=input.question();
         var offline=Map.of("answer","");
@@ -42,20 +42,12 @@ public class RideAssistant {
                 .timeout(Duration.ofSeconds(10)).header("x-goog-api-key",key).header("Content-Type","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload))).build();
             var response=client.send(request,HttpResponse.BodyHandlers.ofString());
-            System.out.println("RentalGeminiProbe HTTP "+response.statusCode()); if(response.statusCode()==200){
+            if(response.statusCode()==200){
                 var answer=json.readTree(response.body()).at("/candidates/0/content/parts/0/text");
                 if(answer.isString()) return Map.of("answer",answer.asString());
             }
         }catch(InterruptedException ex){Thread.currentThread().interrupt();}
         catch(java.io.IOException | RuntimeException ignored){ /* FAQ fallback */ }
         return offline;
-    }
-
-    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
-    public void testAnswer(){
-        java.util.concurrent.CompletableFuture.runAsync(()->{
-            String answer=ask(new Question("When do I pay for my rental?")).get("answer");
-            System.out.println("RentalGeminiProbe reply "+answer.replaceAll("[\\r\\n]"," ").substring(0,Math.min(answer.length(),260)));
-        });
     }
 }

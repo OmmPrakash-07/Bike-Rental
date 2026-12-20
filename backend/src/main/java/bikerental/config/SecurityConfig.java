@@ -102,7 +102,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/access/revoke").authenticated()
 
                         .requestMatchers(HttpMethod.GET, "/api/bookings/calendar/*").hasAuthority("SCOPE_user")
-                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule","/api/bookings/*/extend").hasAuthority("SCOPE_user")
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/reschedule","/api/bookings/*/extend","/api/bookings/*/pass","/api/bookings/assistant").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").hasAuthority("SCOPE_user")
                         .requestMatchers(HttpMethod.GET, "/api/bookings/fleet-availability").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/bookings/reviews").permitAll()
