@@ -6,6 +6,9 @@ on:
   push:
     branches: [phase3-web-check, main]
     paths: ['.github/workflows/uptime.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/uptime.yml', 'frontend/user.js']
 permissions: {}
 concurrency:
   group: rental-health
@@ -13,7 +16,7 @@ concurrency:
 jobs:
   availability:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - name: Homepage and vehicle list
         run: |
@@ -23,9 +26,46 @@ jobs:
       - name: API health and nonempty inventory
         if: always()
         run: |
-          set -eo pipefail
+          set -euo pipefail
           api=https://bike-rental-backend-ew5g.onrender.com/api
-          echo "Checking backend readiness"
-          curl -fsS --connect-timeout 10 --retry 12 --retry-delay 15 --retry-max-time 210 --max-time 60 "$api/health" -o /dev/null
-          echo "Checking inventory"
-          curl -fsS --connect-timeout 10 --retry 3 --retry-delay 8 --retry-max-time 60 --max-time 30 "$api/bikes" | jq -e 'type=="array" and length>0 and all(.[]; .id != null)'
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          probe() {
+            local endpoint="$1" budget="$2" predicate="$3"
+            local deadline=$((SECONDS + budget)) attempt=0 code remaining
+            while (( SECONDS < deadline )); do
+              attempt=$((attempt + 1))
+              remaining=$((deadline - SECONDS))
+              if (( remaining > 25 )); then remaining=25; fi
+              : > "$body"
+              code="$(curl -sS --connect-timeout 10 --max-time "$remaining" -H 'Accept: application/json' -o "$body" -w '%{http_code}' "$api/$endpoint")" || code=000
+              echo "$endpoint attempt $attempt: HTTP $code"
+              case "$code" in
+                200)
+                  if jq -e "$predicate" "$body" >/dev/null 2>&1; then
+                    echo "$endpoint validated successfully"
+                    return 0
+                  fi
+                  # A cold gateway can return a non-JSON loading page with HTTP 200.
+                  # A valid JSON response with the wrong schema is a genuine failure.
+                  if jq -e 'true' "$body" >/dev/null 2>&1; then
+                    echo "::error::$endpoint returned JSON that failed its required validation"
+                    return 1
+                  fi
+                  ;;
+                000|429|502|503|504) ;;
+                *)
+                  echo "::error::$endpoint returned unexpected HTTP $code"
+                  return 1
+                  ;;
+              esac
+              remaining=$((deadline - SECONDS))
+              if (( remaining <= 0 )); then break; fi
+              if (( remaining > 15 )); then remaining=15; fi
+              sleep "$remaining"
+            done
+            echo "::error::$endpoint did not become ready within ${budget}s; last HTTP $code"
+            return 1
+          }
+          probe health 360 'type=="object" and .status=="UP" and .service=="bike-rental-backend"'
+          probe bikes 90 'type=="array" and length>0 and all(.[]; .id != null)'
