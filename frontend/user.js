@@ -765,16 +765,31 @@ let fleetRequest=0, fleetController;
 async function fetchFleet(signal){
   for(let delay=3000;;delay=Math.min(delay*2,15000)){
     signal.throwIfAborted();
-    let response;
-    try{
-      response=await fetch(BIKE_API,{cache:'no-store',signal});
+    const attempt = new AbortController();
+    const abort = () => attempt.abort(signal.reason);
+    signal.addEventListener('abort',abort,{once:true});
+    const timer = setTimeout(()=>attempt.abort(),25000);
+    try {
+      const response=await fetch(BIKE_API,{cache:'no-store',signal:attempt.signal,headers:{Accept:'application/json'}});
+      if(![429,502,503,504].includes(response.status)){
+        if(!response.ok) throw new Error(await errorMessage(response));
+        // Render can return an HTML wake-up page instead of the fleet JSON.
+        if(!(response.headers.get('content-type')||'').includes('text/html')){
+          const data=await response.json();
+          if(!Array.isArray(data)||!data.every(bike=>bike && bike.id!=null))throw new Error('The rental server returned invalid vehicle data.');
+          return data;
+        }
+      }
     }catch(error){
-      if(signal.aborted || !(error instanceof TypeError))throw error;
+      if(signal.aborted || (!(error instanceof TypeError) && !attempt.signal.aborted))throw error;
+    }finally{
+      clearTimeout(timer);
+      signal.removeEventListener('abort',abort);
     }
-    if(response && ![502,503,504].includes(response.status))return response;
+    signal.throwIfAborted();
     await new Promise((resolve,reject)=>{
-      const cancel=()=>{clearTimeout(timer);reject(signal.reason)};
-      const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve()},delay);
+      const cancel=()=>{clearTimeout(wait);reject(signal.reason)};
+      const wait=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve()},delay);
       signal.addEventListener('abort',cancel,{once:true});
     });
   }
@@ -790,14 +805,11 @@ async function loadBikes({ quiet = false } = {}) {
   const wake=setTimeout(()=>{
     if(request===fleetRequest && (!quiet || !bikes.length)) container.innerHTML='<p role="status">Connecting to the rental server… This can take a few minutes. We’ll retry automatically.</p>';
   },4000);
-  const timeout=setTimeout(()=>controller.abort(),210000);
+  const timeout=setTimeout(()=>controller.abort(),360000);
   try {
-    const res = await fetchFleet(controller.signal);
-    if (!res.ok) throw new Error(await errorMessage(res));
-    const fresh=await res.json();
+    const fresh=await fetchFleet(controller.signal);
     if(request!==fleetRequest)return;
     bikes=fresh;
-    if (!Array.isArray(bikes)) bikes = [];
     tripFilter.refresh();
 
     rideHelper.ready(true);
@@ -807,6 +819,7 @@ async function loadBikes({ quiet = false } = {}) {
   } catch (error) {
     if(request!==fleetRequest)return;
     if(controller.signal.aborted) error=new Error('The rental server is still unavailable. Please try again shortly.');
+    bikes = [];
     rideHelper.ready(false);
     const stats = document.getElementById("vehicleStats");
     if (stats) stats.innerHTML = "";
